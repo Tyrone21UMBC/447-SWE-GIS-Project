@@ -31,6 +31,7 @@ Our software is split into 2 main categories. We have:
 - Backend
   - We are using Fast Aplication Programming Interface, or better known as FastAPI, as our backend application. More specifically, we're using the RestAPI architectural style.
   - We're using SQL as our DB type and using SQLAlchemy to manage database creation and relationships.
+  - Authentication uses opaque (reference) tokens rather than JWTs. On login the server generates a random token, stores a SHA-256 hash of it in a sessions table with an expiry, and returns the raw token to the browser. Every protected request sends it as `Authorization: Bearer <token>`; the server hashes it again and looks it up. Tokens carry no user data, so an intercepted one leaks nothing, and logging out deletes the row, which revokes it instantly. Authorization is role-based (`ADMIN`, `STAFF`, `VISITOR`) and enforced on the server for each endpoint.
 
 ## Software and Hardware dependencies and prerequisites
 There are some software and hardware requirements that would be ideal to run and/or make modifications to our software
@@ -55,12 +56,13 @@ Once you've cloned the repository
 
 **Frontend**
   1. Run the change directory command to enter the project and then the frontend folder.
-  2. Then run <code>npm install</code> to install all the frontend dependencies.
-  3. Then run <code>npm run dev</code> to run the application on your browser. Once you run this command, you can now copy the localhost url ([http://localhost:5173](http://localhost:5173/)) and paste it to your browser of choice (Chrome, Firefox, Edge, etc.).
+  2. If you don't have node installed already, follow this (https://nodejs.org/en/download) to download node package manager (npm).
+  3. Then run <code>npm install</code> to install all the frontend dependencies.
+  4. Then run <code>npm run dev</code> to run the application on your browser. Once you run this command, you can now copy the localhost url ([http://localhost:5173](http://localhost:5173/)) and paste it to your browser of choice (Chrome, Firefox, Edge, etc.).
 
-**backend**
+**Backend**
   1. Run the change directory command and enter the project and then the backend folder.
-  2. Then run this command <code>pip install -r requirements.txt</code> to install all the backend requirements.
+  2. Then run this command <code>pip install -r requirements.txt</code> to install all the backend requirements. If you have a newer versions of Python, like Python 3.13 and newer, run <code>pip install -r requirements2.txt</code> to adjust to account for the 3.3.5 versions of psycopg and psycopg-binary.
   3. You may need to create a python virtual environment to run the backend if the above command doesn't work.
   4. Then run <code>uvicorn main:app --reload</code> to actually run the backend application. A success message will look like this "Application startup complete".
 
