@@ -170,7 +170,7 @@ function Admin() {
               {chip("All", users?.length ?? "–", null)}
               {ROLES.map(role => chip(ROLE_PLURALS[role], count(role), role))}
             </div>
-            <p style={adminStyles.muted}>New accounts start as Visitor. Choose a role to change what someone can open.</p>
+            <p style={adminStyles.muted}>New accounts start as Visitor and can only view the map. Staff can also submit reports; Admins can open this page.</p>
             {notice && (
               <p role="status" style={{ ...adminStyles.notice, ...(notice.ok ? adminStyles.noticeOk : adminStyles.noticeError) }}>
                 {notice.text}

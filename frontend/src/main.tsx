@@ -23,8 +23,8 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/contact" element={<Contact />} />
-        <Route path="/reports" element={<RequireAuth><Reports /></RequireAuth>} />
-        <Route path="/reports/:bmpId" element={<RequireAuth><Reports /></RequireAuth>} />
+        <Route path="/reports" element={<RequireAuth roles={['staff', 'admin']}><Reports /></RequireAuth>} />
+        <Route path="/reports/:bmpId" element={<RequireAuth roles={['staff', 'admin']}><Reports /></RequireAuth>} />
         <Route path="/admin" element={<RequireAuth roles={['admin']}><Admin /></RequireAuth>} />
       </Routes>
       </Suspense>

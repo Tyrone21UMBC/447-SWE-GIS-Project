@@ -4,10 +4,24 @@ from roles import UserRoles
 from statuses import WorkOrderStatus
 
 class UserCreate(BaseModel):
-    username: str
-    email: EmailStr = Field(pattern=r".+@umbc\.edu")
-    password: str
-    
+    username: str = Field(min_length=1, max_length=50)
+    email: EmailStr
+    password: str = Field(min_length=12, max_length=128)
+
+    @field_validator("username", mode="before")
+    @classmethod
+    def strip(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+    # Emails are stored lower-case so "A@umbc.edu" and "a@umbc.edu" are one account.
+    # Checked on the end of the address: a pattern alone also lets "x@umbc.edu.example.com" through
+    @field_validator("email")
+    @classmethod
+    def umbc_only(cls, value: str):
+        value = value.lower()
+        if not value.endswith("@umbc.edu"):
+            raise ValueError("Use your @umbc.edu email address")
+        return value
 
 
 class UserResponse(BaseModel):
@@ -26,9 +40,15 @@ class RoleUpdate(BaseModel):
     def by_name(cls, value):
         return UserRoles[value.upper()] if isinstance(value, str) and value.upper() in UserRoles.__members__ else value
 
+# No @umbc.edu or password-length rules here: they're for new sign-ups, and older accounts may not follow them
 class UserLogin(BaseModel):
-    email: EmailStr  = Field(pattern=r".+@umbc\.edu")
-    password: str
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def normalize(cls, value: str):
+        return value.strip().lower()
 
 class FormSubmit(BaseModel):
     user_id: int

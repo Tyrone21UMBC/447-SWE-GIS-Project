@@ -5,6 +5,15 @@ import { useNavigate } from "react-router";
 import { loginStyles } from "./Login.tsx";
 import { apiFetch } from "../auth.ts";
 
+// Same rules as the backend (schema.py UserCreate)
+const MIN_PASSWORD = 12, MAX_PASSWORD = 128;
+const PASSWORD_RULE = `Password must be ${MIN_PASSWORD} to ${MAX_PASSWORD} characters.`;
+const FIELD_ERRORS: Record<string, string> = {
+  email: "Please use your @umbc.edu email address.",
+  password: PASSWORD_RULE,
+  username: "Username must be 1 to 50 characters.",
+};
+
 export default function Register() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -23,6 +32,10 @@ export default function Register() {
       setError("Please fill out all fields.");
       return;
     }
+    if (password.length < MIN_PASSWORD || password.length > MAX_PASSWORD) {
+      setError(PASSWORD_RULE);
+      return;
+    }
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
       return;
@@ -37,9 +50,11 @@ export default function Register() {
 
       if (!res.ok) {
         const err = await res.json();
-        // FastAPI sends a string for HTTPException, but a list of objects for 422 validation errors
+        // FastAPI sends a string for HTTPException, but a list of objects for 422 validation
+        // errors, each naming its field in `loc`
         if (res.status === 422) {
-          setError("Please use your @umbc.edu email address.");
+          const field = Array.isArray(err.detail) ? err.detail[0]?.loc?.at(-1) : undefined;
+          setError(FIELD_ERRORS[field] ?? "Please check the form and try again.");
         } else {
           setError(typeof err.detail === "string" ? err.detail : "Registration failed");
         }
@@ -81,6 +96,8 @@ export default function Register() {
           <input
             id="password"
             type="password"
+            autoComplete="new-password"
+            placeholder={`At least ${MIN_PASSWORD} characters`}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             style={loginStyles.inputField}

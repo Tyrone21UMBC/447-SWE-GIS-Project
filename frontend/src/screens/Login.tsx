@@ -3,7 +3,6 @@ import type { CSSProperties } from 'react';
 import Header from  "../components/Header.tsx"
 import { useState } from "react";
 import { useLocation, useNavigate, type Location } from "react-router";
-import mapBG from "../../public/mapBG.png";
 import { apiFetch, setSession, toRole } from "../auth.ts";
 
 
@@ -100,12 +99,9 @@ export default function Login () {
 
      if (!res.ok) {
       const err = await res.json();
-      // FastAPI sends a string for HTTPException, but a list of objects for 422 validation errors
-      if (res.status === 422) {
-        setError("Please use your @umbc.edu email address.");
-      } else {
-        setError(typeof err.detail === "string" ? err.detail : "Login failed");
-      }
+      // FastAPI sends a string for HTTPException (including 429 for too many attempts),
+      // but a list of objects for 422 validation errors (an overlong email or password)
+      setError(typeof err.detail === "string" ? err.detail : "Invalid email or password");
       return;
      }
      const data = await res.json();

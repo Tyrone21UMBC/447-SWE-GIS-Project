@@ -2,7 +2,7 @@ import Header from "../components/Header.tsx";
 import type { CSSProperties } from "react";
 import { NavLink } from "react-router";
 import { MapPin, Phone, Clock, ClipboardList } from "lucide-react";
-import { useSession } from "../auth.ts";
+import { hasRole, useSession } from "../auth.ts";
 
 const PHONE = "410-455-3219";
 const ADDRESS = ["Facilities Management Building", "1000 Hilltop Circle", "Baltimore, MD 21250"];
@@ -32,7 +32,9 @@ function Contact() {
   const now = campusNow();
   const today = HOURS[now.day];
   const isOpen = today !== null && now.minutes >= today.open && now.minutes < today.close;
-  const isLoggedIn = useSession() !== null;
+  const session = useSession();
+  const isLoggedIn = session !== null;
+  const canReport = hasRole(session, ["staff", "admin"]);
 
   return (
     <div style={contactStyles.page}>
@@ -91,9 +93,10 @@ function Contact() {
           <div style={{ flex: "1 1 300px" }}>
             <h2 style={{ ...contactStyles.cardTitle, marginBottom: "6px" }}>Reporting a problem with a BMP?</h2>
             <p style={{ margin: 0 }}>
-              {/* Reports need an account; logging in lands on the map */}
-              {!isLoggedIn && <>Log in first, then find </>}
-              {isLoggedIn && <>Find </>}
+              {/* Reports need a staff or admin account; logging in lands on the map */}
+              {!session && <>Log in with a Staff account, then find </>}
+              {session && !canReport && <>Reports need a Staff account; ask an admin for one. Then find </>}
+              {canReport && <>Find </>}
               the BMP on the map, click it, and choose <strong>Report an issue</strong>. The inspection
               checklist opens with the BMP's details already filled in.
             </p>

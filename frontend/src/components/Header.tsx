@@ -7,10 +7,10 @@ import { logout, useSession, type Role } from "../auth.ts";
 
 type Link = { to: string; label: string; icon: LucideIcon; end?: boolean; show: (role: Role | null) => boolean };
 
-// Contact is public; Reports needs a login; Admin needs the admin role
+// Contact is public; Reports needs the staff or admin role; Admin needs the admin role
 const LINKS: Link[] = [
   { to: "/", label: "Map", icon: MapIcon, end: true, show: () => true },
-  { to: "/reports", label: "Reports", icon: ClipboardList, show: role => role !== null },
+  { to: "/reports", label: "Reports", icon: ClipboardList, show: role => role === "staff" || role === "admin" },
   { to: "/admin", label: "Admin", icon: LayoutDashboard, show: role => role === "admin" },
   { to: "/contact", label: "Contact", icon: Phone, show: () => true },
 ];

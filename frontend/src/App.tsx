@@ -1,7 +1,7 @@
 // 1. Modified this import to include useRef and useEffect
-import React, { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { useSession } from './auth.ts';
+import { hasRole, useSession } from './auth.ts';
 // Register only the ArcGIS web components this view uses. Each import
 // self-registers its custom element (e.g. <arcgis-map>).
 import '@arcgis/map-components/dist/components/arcgis-map'
@@ -60,7 +60,9 @@ function App() {
   // SWM Tracking Number of the clicked BMP
   const [selectedBMP, setSelectedBMP] = useState<string | null>(null);
   const navigate = useNavigate();
-  const isLoggedIn = useSession() !== null;
+  const session = useSession();
+  // Reports are for staff and admins; visitors wait for an admin to give them access
+  const canReport = hasRole(session, ['staff', 'admin']);
   // GIS BMPs right away; ones added in the app when they arrive from the backend
   const { records } = useBmps();
   const recordsRef = useRef(records);
@@ -168,7 +170,7 @@ function App() {
 
           </arcgis-map>
       
-          {selectedBMP && (
+          {selectedBMP && (!session || canReport) && (
           <button 
             style={reportButton}
             onClick={() => {
@@ -177,7 +179,7 @@ function App() {
             }}
                  
           >
-            {isLoggedIn ? "Report an issue" : "Log in to report an issue"}
+            {session ? "Report an issue" : "Log in to report an issue"}
           </button>
           )}
         </nav>

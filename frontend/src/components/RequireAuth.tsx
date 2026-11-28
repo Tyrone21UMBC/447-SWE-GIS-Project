@@ -28,7 +28,7 @@ export default function RequireAuth({ roles, children }: Props) {
         <Header />
         <div style={forbiddenStyles}>
           <h2>Access denied</h2>
-          <p>Your account ({user.role}) can't open this page.</p>
+          <p>Your account ({user.role}) can't open this page. Ask an admin to change your role.</p>
         </div>
       </div>
     );

@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, Enum, ForeignKey, DateTime, Float, Date 
+from sqlalchemy import Column, Integer, String, Enum, ForeignKey, DateTime, Float, Date, Index, func
 from sqlalchemy.orm import relationship
 from database import Base
 from roles import UserRoles
@@ -16,6 +16,9 @@ class User(Base):
                   default=UserRoles.VISITOR,
                   nullable=False
                 )
+
+    # One account per email, ignoring case
+    __table_args__ = (Index("uq_users_email_lower", func.lower(email), unique=True),)
 
 class Form(Base):
     __tablename__ = "forms"
