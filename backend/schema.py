@@ -6,7 +6,7 @@ from statuses import WorkOrderStatus
 class UserCreate(BaseModel):
     username: str = Field(min_length=1, max_length=50)
     email: EmailStr
-    password: str = Field(min_length=12, max_length=128)
+    password: str = Field(min_length=8, max_length=128)
 
     @field_validator("username", mode="before")
     @classmethod
