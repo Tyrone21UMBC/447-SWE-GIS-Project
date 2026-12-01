@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 // Sent by `pnpm dev` and `pnpm preview`; a production web server needs the same headers.
 // The CSP only limits framing, plugins, <base> and form targets: a script-src would also
@@ -16,4 +16,8 @@ export default defineConfig({
   plugins: [react()],
   server: { headers: securityHeaders },
   preview: { headers: securityHeaders },
+  test: {
+    environment: "jsdom",
+    setupFiles: "./src/tests/test-setup.ts"
+  }
 })
