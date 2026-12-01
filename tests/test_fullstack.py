@@ -555,7 +555,8 @@ def main() -> int:
                 page.goto(f"{frontend_url}/contact", wait_until="networkidle")
                 assert page.get_by_role("heading", name="Contact Facilities Management").is_visible()
                 assert page.get_by_text("410-455-3219").is_visible()
-                assert page.get_by_role("link", name="Log in").is_visible()
+                assert page.get_by_role("banner").get_by_role("link", name="Log in").is_visible()
+                assert page.get_by_role("main").get_by_role("link", name="Log in").is_visible()
                 assert not page_errors, f"Uncaught JS errors: {page_errors}"
                 ctx.close()
 

@@ -1,0 +1,30 @@
+(.venv) PS C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project> python test_fullstack.py --use-running-servers                             
+Backend directory : C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\backend
+Frontend directory: C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\frontend
+
+Phase 1: Backend API & Aiven Integration Tests
+  [PASS] Backend: health, security headers & CORS (2.05s)
+  [PASS] Backend: login, /users/me & RBAC guards (1.99s)
+  [PASS] Backend: BMPs create / public list / 409 / delete (2.24s)
+  [PASS] Backend: Work orders list & status PATCH (1.49s)
+
+Phase 2: Frontend <-> Backend End-to-End Browser Tests
+  [PASS] E2E: Public map & Contact page (1.71s)
+  [PASS] E2E: Register validation, signup & Aiven persistence (3.91s)
+  [PASS] E2E: Visitor login, Contact state & RequireAuth guard (3.51s)
+  [PASS] E2E: Staff /reports redirect-back & BMP lookup (3.69s)
+  [PASS] E2E: Admin dashboard, WorkOrders & live role promotion (6.00s)
+
+Cleaning up servers and test-created Aiven rows...
+Aiven cleanup complete (pre-existing data untouched).
+
+====================================================================
+Full-Stack Test Summary: 9 passed, 0 failed (total 9)
+====================================================================
+(.venv) PS C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project> 
+
+Notes:
+- First test after revising test_fullstack.py to properly check for 
+- Phase 2 tests failed due to timeout when starting own servers now.
+    - Will not allow the user to create their own servers afterwards. 
+    - Therefore, it's recommended to add --use-running-servers to every full stack test command going forward.
