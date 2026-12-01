@@ -152,9 +152,9 @@ function App() {
           {/* <arcgis-map ref={mapRef} item-id={WEB_MAP_ITEM_ID} style={appStyles} basemap="arcgis/navigation-night"> */}
           <arcgis-map ref={mapRef} style={appStyles} basemap="streets-night-vector" center={UMBC_CENTER} scale={UMBC_SCALE}>
             <arcgis-zoom slot="top-left"></arcgis-zoom>
-            {/*<arcgis-home slot="top-left"></arcgis-home>}
+            {/*<arcgis-home slot="top-left"></arcgis-home>}*/
             <arcgis-search slot="top-right"></arcgis-search>
-            
+			} 
             {/* The Basemap Gallery filter hidden inside an expand button */}
             <arcgis-expand slot="top-right">
               <arcgis-basemap-gallery source={BASEMAPS}></arcgis-basemap-gallery>
