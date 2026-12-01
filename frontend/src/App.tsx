@@ -12,6 +12,8 @@ import '@arcgis/map-components/dist/components/arcgis-expand'
 import '@arcgis/map-components/dist/components/arcgis-legend'
 import '@arcgis/map-components/dist/components/arcgis-layer-list'
 
+import bmps from './data/bmps.json';
+
 // added later
 import '@arcgis/map-components/dist/components/arcgis-basemap-gallery';
 import '@arcgis/map-components/dist/components/arcgis-basemap-toggle';
@@ -143,6 +145,55 @@ function App() {
     setSelectedBMP(record.trackingNumber);
   }, [focus, records, viewReady]);
 
+
+  
+  // 1. Add a ref for the search component near mapRef:
+  const searchRef = useRef<any>(null);
+
+  // 2. Configure sources and listen for selections once the map view is ready:
+  useEffect(() => {
+    const searchEl = searchRef.current;
+    const view = mapRef.current?.view;
+    if (!viewReady || !searchEl || !view) return;
+
+    const bmpLayer = view.map.findLayerById(BMP_LAYER_ID);
+
+    // Point the search bar directly at your BMP feature layer
+    if (bmpLayer) {
+      searchEl.includeDefaultSourcesDisabled = true; // Optional: hides global address results
+      searchEl.sources = [
+        {
+          layer: bmpLayer,
+          searchFields: ["trackingNumber", "name"], // Match attribute names in bmpLayer.ts
+          displayField: "trackingNumber",
+          exactMatch: false,
+          outFields: ["*"],
+          name: "Campus BMPs",
+          placeholder: "Search BMP tracking # or name",
+        },
+      ];
+    }
+
+    // Read the selected result and compare it against your records list
+    const handleSelectResult = (event: any) => {
+      const selectedFeature = event.detail?.result?.feature;
+      const trackingNum =
+        selectedFeature?.attributes?.trackingNumber || event.detail?.result?.name;
+
+      const matchedBmp = getBmp(trackingNum, recordsRef.current);
+      if (matchedBmp) {
+        setSelectedBMP(matchedBmp.trackingNumber);
+      }
+    };
+
+    searchEl.addEventListener("arcgisSelectResult", handleSelectResult);
+    return () => {
+      searchEl.removeEventListener("arcgisSelectResult", handleSelectResult);
+    };
+  }, [viewReady]);
+
+
+
   return (
     <>
       <nav>
@@ -152,9 +203,8 @@ function App() {
           {/* <arcgis-map ref={mapRef} item-id={WEB_MAP_ITEM_ID} style={appStyles} basemap="arcgis/navigation-night"> */}
           <arcgis-map ref={mapRef} style={appStyles} basemap="streets-night-vector" center={UMBC_CENTER} scale={UMBC_SCALE}>
             <arcgis-zoom slot="top-left"></arcgis-zoom>
-            {/*<arcgis-home slot="top-left"></arcgis-home>}*/
-            <arcgis-search slot="top-right"></arcgis-search>
-			} 
+            {/*<arcgis-home slot="top-left"></arcgis-home>}*/}
+            <arcgis-search id="search-bar-input" slot="top-right"></arcgis-search>
             {/* The Basemap Gallery filter hidden inside an expand button */}
             <arcgis-expand slot="top-right">
               <arcgis-basemap-gallery source={BASEMAPS}></arcgis-basemap-gallery>
