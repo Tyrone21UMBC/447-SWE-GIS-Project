@@ -13,6 +13,7 @@ const Register = lazy(() => import('./screens/Register.tsx'))
 const Contact = lazy(() => import('./screens/Contact.tsx'))
 const Reports = lazy(() => import('./screens/Reports.tsx'))
 const Admin = lazy(() => import('./screens/Admin.tsx'))
+const Inspections = lazy(() => import('./screens/Inspections.tsx'))
 refreshSession()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -25,6 +26,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/contact" element={<Contact />} />
         <Route path="/reports" element={<RequireAuth roles={['staff', 'admin']}><Reports /></RequireAuth>} />
         <Route path="/reports/:bmpId" element={<RequireAuth roles={['staff', 'admin']}><Reports /></RequireAuth>} />
+        <Route path="/inspections" element={<RequireAuth roles={['staff', 'admin']}><Inspections /></RequireAuth>} />
         <Route path="/admin" element={<RequireAuth roles={['admin']}><Admin /></RequireAuth>} />
       </Routes>
       </Suspense>

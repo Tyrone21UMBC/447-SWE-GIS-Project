@@ -289,6 +289,7 @@ export default function PdfViewer({ file, data, maxScale = 1.25 }: Props) {
         <p style={{ position: 'fixed', bottom: '80px', right: '30px', zIndex: 10000, margin: 0,
                     padding: '8px 12px', borderRadius: '8px', background: '#fff', color: 'green' }}>
           Report submitted. <a href={submittedUrl} target="_blank" rel="noreferrer">View in Google Drive</a>
+          {' · '}<a href="/inspections">View inspection history</a>
         </p>
       )}
     </div>

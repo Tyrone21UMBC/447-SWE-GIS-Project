@@ -1,7 +1,7 @@
 import "./Header.css"
 import { NavLink, useLocation, useNavigate } from "react-router"
 import { useEffect, useRef, useState } from "react";
-import { Map as MapIcon, ClipboardList, LayoutDashboard, Phone, Menu, X, LogOut, LogIn, ChevronDown, type LucideIcon } from "lucide-react";
+import { Map as MapIcon, ClipboardList, LayoutDashboard, Phone, Menu, X, LogOut, LogIn, ChevronDown, History, type LucideIcon } from "lucide-react";
 import shield from "../../public/umbc-shield.png";
 import { logout, useSession, type Role } from "../auth.ts";
 
@@ -11,6 +11,7 @@ type Link = { to: string; label: string; icon: LucideIcon; end?: boolean; show: 
 const LINKS: Link[] = [
   { to: "/", label: "Map", icon: MapIcon, end: true, show: () => true },
   { to: "/reports", label: "Reports", icon: ClipboardList, show: role => role === "staff" || role === "admin" },
+  { to: "/inspections", label: "Inspections", icon: History, show: role => role === "staff" || role === "admin" },
   { to: "/admin", label: "Admin", icon: LayoutDashboard, show: role => role === "admin" },
   { to: "/contact", label: "Contact", icon: Phone, show: () => true },
 ];

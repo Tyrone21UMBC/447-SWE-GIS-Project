@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 from database import get_db
 from models import User, WorkOrder
 from schema import StatusUpdate, WorkOrderResponse
-from security import require_admin
+from security import require_admin, require_staff
 
 router = APIRouter(
     prefix="/work-orders",
@@ -37,6 +37,23 @@ def list_work_orders(
 ):
     orders = (db.query(WorkOrder)
               .options(joinedload(WorkOrder.submitter))
+              .order_by(WorkOrder.created_at.desc(), WorkOrder.id.desc())
+              .limit(min(max(limit, 1), 500))
+              .all())
+    return [to_response(o) for o in orders]
+
+
+# Staff and admins can view their own submitted reports. Admins may also use this
+# page; it shows all orders they submitted, not every order in the system.
+@router.get("/mine", response_model=list[WorkOrderResponse])
+def list_my_work_orders(
+    limit: int = 500,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_staff),
+):
+    orders = (db.query(WorkOrder)
+              .options(joinedload(WorkOrder.submitter))
+              .filter(WorkOrder.submitted_by == user.id)
               .order_by(WorkOrder.created_at.desc(), WorkOrder.id.desc())
               .limit(min(max(limit, 1), 500))
               .all())
