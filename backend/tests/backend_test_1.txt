@@ -1,0 +1,50 @@
+(.venv) PS C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\backend> pytest test_backend.py -v
+================================================================================= test session starts ==================================================================================
+platform win32 -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collected 32 items                                                                                                                                                                      
+
+test_backend.py::test_health_check_and_security_headers PASSED                                                                                                                    [  3%]
+test_backend.py::TestSchemas::test_user_create_normalizes_and_validates_umbc_email PASSED                                                                                         [  6%]
+test_backend.py::TestSchemas::test_user_create_rejects_non_umbc_email[user@gmail.com] PASSED                                                                                      [  9%]
+test_backend.py::TestSchemas::test_user_create_rejects_non_umbc_email[user@umbc.edu.evil.com] PASSED                                                                              [ 12%]
+test_backend.py::TestSchemas::test_user_create_rejects_non_umbc_email[not-an-email] PASSED                                                                                        [ 15%]
+test_backend.py::TestSchemas::test_user_create_rejects_short_password PASSED                                                                                                      [ 18%]
+test_backend.py::TestSchemas::test_role_update_accepts_any_casing[admin-admin] PASSED                                                                                             [ 21%]
+test_backend.py::TestSchemas::test_role_update_accepts_any_casing[ADMIN-admin] PASSED                                                                                             [ 25%]
+test_backend.py::TestSchemas::test_role_update_accepts_any_casing[staff-STAFF] PASSED                                                                                             [ 28%]
+test_backend.py::TestSchemas::test_role_update_accepts_any_casing[STAFF-STAFF] PASSED                                                                                             [ 31%]
+test_backend.py::TestSchemas::test_role_update_accepts_any_casing[visitor-VISITOR] PASSED                                                                                         [ 34%]
+test_backend.py::TestSchemas::test_role_update_accepts_any_casing[Visitor-VISITOR] PASSED                                                                                         [ 37%]
+test_backend.py::TestSchemas::test_user_login_normalizes_email PASSED                                                                                                             [ 40%]
+test_backend.py::TestSchemas::test_report_upload_filename_validation PASSED                                                                                                       [ 43%]
+test_backend.py::TestSchemas::test_bmp_create_validation_and_normalization PASSED                                                                                                 [ 46%]
+test_backend.py::TestSchemas::test_bmp_create_rejects_out_of_campus_coords PASSED                                                                                                 [ 50%]
+test_backend.py::TestSecurityAndAuth::test_password_hash_and_verify PASSED                                                                                                        [ 53%]
+test_backend.py::TestSecurityAndAuth::test_hash_token_is_deterministic_sha256 PASSED                                                                                              [ 56%]
+test_backend.py::TestSecurityAndAuth::test_get_current_user_valid_and_expired_session PASSED                                                                                      [ 59%]
+test_backend.py::TestSecurityAndAuth::test_models_roundtrip_on_aiven PASSED                                                                                                       [ 62%]
+test_backend.py::TestUserEndpoints::test_signup_creates_visitor_and_rejects_duplicate_case_insensitive PASSED                                                                     [ 65%]
+test_backend.py::TestUserEndpoints::test_get_users_rbac PASSED                                                                                                                    [ 68%]
+test_backend.py::TestLoginLogoutEndpoints::test_login_success_and_logout_invalidates_token PASSED                                                                                 [ 71%]
+test_backend.py::TestLoginLogoutEndpoints::test_login_invalid_credentials PASSED                                                                                                  [ 75%]
+test_backend.py::TestRateLimiting::test_rate_limiter_unit_behavior PASSED                                                                                                         [ 78%]
+test_backend.py::TestRateLimiting::test_login_rate_limit_blocks_after_five_failures PASSED                                                                                        [ 81%]
+test_backend.py::TestRateLimiting::test_signup_rate_limit_blocks_after_ten_attempts PASSED                                                                                        [ 84%]
+test_backend.py::TestReportUploadEndpoint::test_upload_report_requires_staff_or_admin PASSED                                                                                      [ 87%]
+test_backend.py::TestReportUploadEndpoint::test_upload_report_missing_apps_script_config_returns_500 PASSED                                                                       [ 90%]
+test_backend.py::TestReportUploadEndpoint::test_upload_report_rejects_invalid_base64_and_non_pdf PASSED                                                                           [ 93%]
+test_backend.py::TestReportUploadEndpoint::test_upload_report_handles_drive_errors PASSED                                                                                         [ 96%]
+test_backend.py::TestReportUploadEndpoint::test_upload_report_success_creates_work_order_in_aiven PASSED                                                                          [100%]
+
+=================================================================================== warnings summary ===================================================================================
+test_backend.py:57
+  C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\backend\test_backend.py:57: PytestCollectionWarning: cannot collect test class 'TestDataTracker' because it has a __init__ constructor (from: backend/test_backend.py)
+    class TestDataTracker:
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================================================================ 32 passed, 1 warning in 34.31s ============================================================================
+(.venv) PS C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\backend> 
