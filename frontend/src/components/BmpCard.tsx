@@ -148,7 +148,7 @@ export default function BmpCard({ record, view, onClose }: Props) {
           {!session ? (
             <button className="bmp-primary" onClick={report}><LogIn size={16} /> Log in to report</button>
           ) : canReport ? (
-            <button className="bmp-primary" onClick={report}><ClipboardList size={16} /> Report an issue</button>
+            <button className="bmp-primary" onClick={report}><ClipboardList size={16} /> Create a report</button>
           ) : (
             <p className="bmp-note">Visitor accounts can't file reports. Ask an admin for Staff access.</p>
           )}
