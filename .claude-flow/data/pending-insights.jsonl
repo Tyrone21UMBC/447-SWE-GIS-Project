@@ -93,3 +93,14 @@
 {"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/screens/Register.tsx","success":true,"timestamp":1795826744108,"sessionId":null}
 {"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/screens/Register.tsx","success":true,"timestamp":1795826744235,"sessionId":null}
 {"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/vite.config.ts","success":true,"timestamp":1795826744411,"sessionId":null}
+{"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/components/MiniMap.tsx","success":true,"timestamp":1796362515602,"sessionId":null}
+{"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/components/BmpSummary.tsx","success":true,"timestamp":1796362515887,"sessionId":null}
+{"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/components/CameraCapture.tsx","success":true,"timestamp":1796362574453,"sessionId":null}
+{"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/screens/AuthLayout.tsx","success":true,"timestamp":1796362649768,"sessionId":null}
+{"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/screens/Auth.css","success":true,"timestamp":1796362650074,"sessionId":null}
+{"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/screens/Login.tsx","success":true,"timestamp":1796362665599,"sessionId":null}
+{"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/screens/Register.tsx","success":true,"timestamp":1796362688549,"sessionId":null}
+{"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/components/CameraCapture.tsx","success":true,"timestamp":1796362849662,"sessionId":null}
+{"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/data/facilityTypes.ts","success":true,"timestamp":1796363632984,"sessionId":null}
+{"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/components/BmpCard.tsx","success":true,"timestamp":1796363671859,"sessionId":null}
+{"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/components/BmpCard.css","success":true,"timestamp":1796363672052,"sessionId":null}

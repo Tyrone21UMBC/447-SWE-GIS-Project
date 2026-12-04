@@ -1,0 +1,20 @@
+// One-line, plain-English descriptions of the BMP facility types in the GIS data,
+// for the BMP card on the map. Types not listed here simply show no description.
+export const FACILITY_DESCRIPTIONS: Record<string, string> = {
+  'Micro-Bioretention': 'A small planted basin that filters runoff through engineered soil.',
+  'Bioretention': 'A planted basin that filters runoff through mulch and engineered soil.',
+  'Rain Garden': 'A shallow planted area that collects runoff and lets it soak in.',
+  'NonRooftop Disconnection': 'Runoff from paved areas flows across grass to soak in instead of entering pipes.',
+  'Porous Pavement': 'Pavement that lets rain pass through to a stone layer underneath.',
+  'Green Roof': 'A planted roof that absorbs rainfall and slows runoff.',
+  'Underground Sand Filter': 'A buried chamber that cleans runoff by filtering it through sand.',
+  'Surface Sand Filter': 'An open basin that cleans runoff by filtering it through a sand bed.',
+  'Grass Swale': 'A shallow grassy channel that slows runoff and lets it soak in.',
+  'Wet Swale': 'A grassy channel that stays wet, slowing and treating runoff.',
+  'Detention Pond': 'A basin that holds stormwater for a while and releases it slowly.',
+  'Wet Pond': 'A permanent pool where pollutants settle out of the runoff.',
+  'Retention Pond': 'A pond with a permanent pool that stores and treats runoff.',
+  'Submerged Gravel Wetland': 'A gravel bed under wetland plants that treats runoff flowing through it.',
+  'Sediment Basin': 'A basin that traps sediment carried by runoff.',
+  'Rainwater Harvesting Storage Tank': 'A tank that collects roof runoff so it can be reused.',
+};

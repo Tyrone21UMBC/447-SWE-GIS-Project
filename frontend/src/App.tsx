@@ -1,7 +1,6 @@
 // 1. Modified this import to include useRef and useEffect
-import { useRef, useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { hasRole, useSession } from './auth.ts';
+import { useRef, useEffect, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router';
 // Register only the ArcGIS web components this view uses. Each import
 // self-registers its custom element (e.g. <arcgis-map>).
 import '@arcgis/map-components/dist/components/arcgis-map'
@@ -12,8 +11,6 @@ import '@arcgis/map-components/dist/components/arcgis-expand'
 import '@arcgis/map-components/dist/components/arcgis-legend'
 import '@arcgis/map-components/dist/components/arcgis-layer-list'
 
-import bmps from './data/bmps.json';
-
 // added later
 import '@arcgis/map-components/dist/components/arcgis-basemap-gallery';
 import '@arcgis/map-components/dist/components/arcgis-basemap-toggle';
@@ -21,6 +18,10 @@ import '@arcgis/map-components/dist/components/arcgis-basemap-toggle';
 import Header from './components/Header'
 import Basemap from '@arcgis/core/Basemap.js'
 import LocalBasemapsSource from '@arcgis/core/widgets/BasemapGallery/support/LocalBasemapsSource.js'
+import GraphicsLayer from '@arcgis/core/layers/GraphicsLayer.js'
+import Graphic from '@arcgis/core/Graphic.js'
+import Polygon from '@arcgis/core/geometry/Polygon.js'
+import BmpCard, { useIsNarrow } from './components/BmpCard.tsx'
 import { getBmp, useBmps, type BmpRecord } from './data/bmps.ts'
 import { BMP_LAYER_ID, createBmpLayer, extentAround } from './map/bmpLayer.ts'
 
@@ -43,28 +44,21 @@ const appStyles: CSSProperties = {
   height: "calc(100vh - var(--header-height))",
   marginTop: "var(--header-height)",
 };
-const reportButton: CSSProperties = {
-  position: "fixed",
-  bottom: "30px",
-  right: "30px",
-  zIndex: 10000,
-  padding: "12px 20px",
-  borderRadius: "8px",
-  border: "none",
-  backgroundColor: "#000",
-  color: "#f7cc0d",
-  cursor: "pointer",
-}
+// The selected BMP: a white outline over the usual gold, so it stands out on any basemap
+const SELECTED = {
+  type: 'simple-fill' as const,
+  color: [247, 204, 13, 0.55],
+  outline: { color: '#fff', width: 3 },
+};
 
 function App() {
   // 2. Added ref to grab the arcgis-map DOM node safely
   const mapRef = useRef<any>(null);
   // SWM Tracking Number of the clicked BMP
   const [selectedBMP, setSelectedBMP] = useState<string | null>(null);
-  const navigate = useNavigate();
-  const session = useSession();
-  // Reports are for staff and admins; visitors wait for an admin to give them access
-  const canReport = hasRole(session, ['staff', 'admin']);
+  const closeCard = useCallback(() => setSelectedBMP(null), []);
+  const narrow = useIsNarrow();
+  const selection = useRef(new GraphicsLayer({ id: 'bmp-selection', title: 'Selected BMP', listMode: 'hide' }));
   // GIS BMPs right away; ones added in the app when they arrive from the backend
   const { records } = useBmps();
   const recordsRef = useRef(records);
@@ -87,10 +81,15 @@ function App() {
         // and zooming out stops at about the whole campus
         view.constraints = { geometry: extentAround(recordsRef.current), minScale: 20000, maxScale: 500, rotationEnabled: false };
 
+        // Our BmpCard replaces the ArcGIS popup
+        view.popupEnabled = false;
+
         if (!view.map.findLayerById(BMP_LAYER_ID)) {
-          view.map.add(createBmpLayer(recordsRef.current));
+          // Index 0: under the selection outline, which is added on top
+          view.map.add(createBmpLayer(recordsRef.current), 0);
           layerRecords.current = recordsRef.current;
         }
+        if (!view.map.findLayerById('bmp-selection')) view.map.add(selection.current);
 
         // Detect clicks/touches on our BMPs
         mapElement._clickHandle?.remove();
@@ -130,7 +129,7 @@ function App() {
     if (!viewReady || !view || layerRecords.current === records) return;
     const old = view.map.findLayerById(BMP_LAYER_ID);
     if (old) view.map.remove(old);
-    view.map.add(createBmpLayer(records));
+    view.map.add(createBmpLayer(records), 0);
     layerRecords.current = records;
     view.constraints = { ...view.constraints, geometry: extentAround(records) };
   }, [records, viewReady]);
@@ -147,6 +146,26 @@ function App() {
 
 
   
+  // Outline the selected BMP
+  const selected = getBmp(selectedBMP ?? undefined, records);
+  useEffect(() => {
+    selection.current.removeAll();
+    if (selected) {
+      selection.current.add(new Graphic({
+        geometry: new Polygon({ rings: selected.shape, spatialReference: { wkid: 4326 } }),
+        symbol: SELECTED,
+      }));
+    }
+  }, [selected]);
+
+  // Phones: the card is a sheet over the bottom of the map, so keep the BMP above it
+  useEffect(() => {
+    const view = mapRef.current?.view;
+    if (!viewReady || !view) return;
+    view.padding = { ...view.padding, bottom: narrow && selected ? Math.round(window.innerHeight * 0.45) : 0 };
+    if (narrow && selected) view.goTo({ center: [selected.lon, selected.lat] }).catch(() => {});
+  }, [narrow, selected, viewReady]);
+
   // 1. Add a ref for the search component near mapRef:
   const searchRef = useRef<any>(null);
 
@@ -161,6 +180,9 @@ function App() {
     // Point the search bar directly at your BMP feature layer
     if (bmpLayer) {
       searchEl.includeDefaultSourcesDisabled = true; // Optional: hides global address results
+      // A picked result opens our BmpCard (below), not the ArcGIS popup and marker
+      searchEl.popupDisabled = true;
+      searchEl.resultGraphicDisabled = true;
       searchEl.sources = [
         {
           layer: bmpLayer,
@@ -190,7 +212,8 @@ function App() {
     return () => {
       searchEl.removeEventListener("arcgisSelectResult", handleSelectResult);
     };
-  }, [viewReady]);
+    // records: the BMP layer is rebuilt when BMPs are added, so point the search at the new one
+  }, [viewReady, records]);
 
 
 
@@ -204,7 +227,7 @@ function App() {
           <arcgis-map ref={mapRef} style={appStyles} basemap="streets-night-vector" center={UMBC_CENTER} scale={UMBC_SCALE}>
             <arcgis-zoom slot="top-left"></arcgis-zoom>
             {/*<arcgis-home slot="top-left"></arcgis-home>}*/}
-            <arcgis-search id="search-bar-input" slot="top-right"></arcgis-search>
+            <arcgis-search ref={searchRef} id="search-bar-input" slot="top-right"></arcgis-search>
             {/* The Basemap Gallery filter hidden inside an expand button */}
             <arcgis-expand slot="top-right">
               <arcgis-basemap-gallery source={BASEMAPS}></arcgis-basemap-gallery>
@@ -220,17 +243,9 @@ function App() {
 
           </arcgis-map>
       
-          {selectedBMP && (!session || canReport) && (
-          <button 
-            style={reportButton}
-            onClick={() => {
-              // Logged out, the report page sends you to log in and then back to this BMP
-              navigate(`/reports/${encodeURIComponent(selectedBMP)}`);
-            }}
-                 
-          >
-            {session ? "Report an issue" : "Log in to report an issue"}
-          </button>
+          {/* Replaces the ArcGIS popup; its buttons include Report an issue */}
+          {selected && viewReady && (
+            <BmpCard record={selected} view={mapRef.current.view} onClose={closeCard} />
           )}
         </nav>
     </>

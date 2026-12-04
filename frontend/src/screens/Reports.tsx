@@ -1,5 +1,6 @@
 import Header from "../components/Header.tsx";
 import PdfViewer from "../components/PdfViewer.tsx";
+import BmpSummary from "../components/BmpSummary.tsx";
 import type { CSSProperties } from 'react';
 import { useParams } from 'react-router';
 import { getBmp, useBmps } from '../data/bmps.ts';
@@ -24,7 +25,7 @@ function Reports(){
               </style>
                 <div style={reportsStyles.reportsContent}>
                   {data ? (
-                    <h2>{data.name ?? data.trackingNumber} ({data.trackingNumber})</h2>
+                    <BmpSummary record={data} records={records} />
                   ) : bmpId && !loaded ? (
                     <p>Loading BMP…</p>   // it may be one added in the app, which comes from the backend
                   ) : bmpId ? (

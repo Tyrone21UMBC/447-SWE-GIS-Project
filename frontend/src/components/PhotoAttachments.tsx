@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, Dispatch, SetStateAction } from 'react';
 import { Camera, ImagePlus, X, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { preparePhoto, isImage, formatBytes, MAX_PHOTOS, MAX_PHOTO_BYTES, type Photo } from './photos.ts';
+import CameraCapture from './CameraCapture.tsx';
 
 type Props = {
   photos: Photo[];
@@ -12,8 +13,8 @@ type Props = {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-// Photos section at the end of the checklist. Photos can be picked, taken with the
-// camera (phones and tablets), dropped anywhere on the page, or pasted.
+// Photos section at the end of the checklist. Photos can be taken with the camera,
+// picked, dropped anywhere on the page, or pasted.
 export default function PhotoAttachments({ photos, setPhotos, onBusyChange, disabled }: Props) {
   const [processing, setProcessing] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
@@ -21,6 +22,7 @@ export default function PhotoAttachments({ photos, setPhotos, onBusyChange, disa
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
   const [isTouch] = useState(() => window.matchMedia('(pointer: coarse)').matches);
+  const [cameraOpen, setCameraOpen] = useState(false);
 
   // Read by the async add and the unmount cleanup, which would otherwise see stale state
   const photosRef = useRef(photos);
@@ -121,6 +123,9 @@ export default function PhotoAttachments({ photos, setPhotos, onBusyChange, disa
   };
 
   const full = photos.length + processing >= MAX_PHOTOS;
+  // Phones and tablets: their own camera app takes better photos than a browser preview.
+  // Laptops and desktops: the in-page camera, since a file input can't open a webcam there.
+  const takePhoto = () => (isTouch ? cameraInput.current?.click() : setCameraOpen(true));
   const nearLimit = totalBytes > MAX_PHOTO_BYTES * 0.75;
 
   return (
@@ -138,15 +143,13 @@ export default function PhotoAttachments({ photos, setPhotos, onBusyChange, disa
         <p style={{ margin: 0 }}>
           {full ? `That's the most photos one report can hold (${MAX_PHOTOS}).`
             : isTouch ? 'Take a photo or choose some from your device.'
-            : 'Drag photos anywhere onto this page, paste them, or choose them from your computer.'}
+            : 'Take a photo with your camera, choose photos from your computer, or drag or paste them onto this page.'}
         </p>
         <div style={photoStyles.buttons}>
-          {isTouch && (
-            <button type="button" style={photoStyles.primary} disabled={disabled || full} onClick={() => cameraInput.current?.click()}>
-              <Camera size={18} /> Take photo
-            </button>
-          )}
-          <button type="button" style={isTouch ? photoStyles.secondary : photoStyles.primary} disabled={disabled || full}
+          <button type="button" style={photoStyles.primary} disabled={disabled || full} onClick={takePhoto}>
+            <Camera size={18} /> Take photo
+          </button>
+          <button type="button" style={photoStyles.secondary} disabled={disabled || full}
             onClick={() => fileInput.current?.click()}>
             <ImagePlus size={18} /> Choose photos
           </button>
@@ -203,6 +206,14 @@ export default function PhotoAttachments({ photos, setPhotos, onBusyChange, disa
         </ol>
       )}
       <style>{'@keyframes photo-spin { to { transform: rotate(360deg) } } .photo-spin { animation: photo-spin 1s linear infinite }'}</style>
+
+      {cameraOpen && (
+        <CameraCapture
+          remaining={MAX_PHOTOS - photos.length - processing}
+          onCapture={file => addFiles([file])}
+          onClose={() => setCameraOpen(false)}
+        />
+      )}
 
       {dragging && (
         <div style={photoStyles.dropOverlay}>

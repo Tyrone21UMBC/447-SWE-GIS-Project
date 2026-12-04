@@ -1,0 +1,251 @@
+/* BMP details card on the map (BmpCard.tsx) */
+
+/* Covers the map exactly; only the card itself takes clicks */
+.bmp-card-layer {
+  position: fixed;
+  top: var(--header-height);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  pointer-events: none;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.bmp-card {
+  position: absolute;
+  box-sizing: border-box;
+  width: 340px;
+  padding: 16px 18px 18px;
+  border-radius: 14px;
+  border-top: 4px solid #f7cc0d;
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+  animation: bmp-card-in 0.15s ease-out;
+}
+
+@keyframes bmp-card-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+/* The pointer toward the BMP */
+.bmp-card.above::after,
+.bmp-card.below::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--arrow-x, 50%) - 8px);
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  transform: rotate(45deg);
+}
+
+.bmp-card.above::after {
+  bottom: -8px;
+  box-shadow: 4px 4px 6px rgba(0, 0, 0, 0.12);
+}
+
+.bmp-card.below::after {
+  top: -10px;
+  background: #f7cc0d;
+}
+
+.bmp-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.bmp-type {
+  padding: 3px 10px;
+  border-radius: 9999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bmp-close {
+  display: flex;
+  margin-left: auto;
+  padding: 5px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.bmp-close:hover {
+  background: #f3f4f6;
+  color: #111;
+}
+
+.bmp-name {
+  margin: 0 0 6px;
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+.bmp-id {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: none;
+  border-radius: 9999px;
+  background: #111;
+  color: #f7cc0d;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.bmp-id:hover {
+  background: #2a2a2a;
+}
+
+.bmp-copied {
+  position: absolute;
+  left: calc(100% + 8px);
+  color: #15803d;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.bmp-description {
+  margin: 10px 0 0;
+  color: #4b5563;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.bmp-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #f3f4f6;
+}
+
+.bmp-facts dt {
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.bmp-facts dd {
+  margin: 1px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.bmp-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 12px 0 0;
+  color: #6b7280;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.bmp-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.bmp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.bmp-actions .bmp-note {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.bmp-primary,
+.bmp-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bmp-primary {
+  flex: 1;
+  border: none;
+  background: #111;
+  color: #f7cc0d;
+}
+
+.bmp-primary:hover {
+  background: #2a2a2a;
+}
+
+.bmp-secondary {
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #111;
+}
+
+.bmp-secondary:hover {
+  border-color: #9ca3af;
+  background: #f9fafb;
+}
+
+.bmp-close:focus-visible,
+.bmp-id:focus-visible,
+.bmp-primary:focus-visible,
+.bmp-secondary:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(247, 204, 13, 0.45);
+}
+
+/* Phones: a sheet along the bottom of the map */
+.bmp-card.sheet {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  max-height: 60vh;
+  overflow-y: auto;
+  border-radius: 16px 16px 0 0;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  animation-name: bmp-sheet-in;
+}
+
+@keyframes bmp-sheet-in {
+  from { transform: translateY(100%); }
+}
+
+@media (pointer: coarse) {
+  .bmp-primary,
+  .bmp-secondary {
+    height: 44px;
+  }
+
+  .bmp-close {
+    padding: 9px;
+  }
+}
