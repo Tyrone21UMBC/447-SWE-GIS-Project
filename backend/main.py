@@ -13,7 +13,7 @@ from schema import UserCreate, UserResponse, UserLogin, ReportUpload, Token
 from database import get_db, engine, Base
 from ratelimit import login_failures_by_email, login_failures_by_ip, signups_by_ip
 from sqlalchemy import func
-from sqlalchemy.exc import IntegrityError, ProgrammingError
+from sqlalchemy.exc import OperationalError, IntegrityError, ProgrammingError
 from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 from auth import create_session, hash_token, oauth2_scheme
@@ -55,7 +55,7 @@ Base.metadata.create_all(bind=engine)
 for index in User.__table__.indexes:
     try:
         index.create(bind=engine, checkfirst=True)
-    except (IntegrityError, ProgrammingError):
+    except (IntegrityError, ProgrammingError, OperationalError):
         logger.warning("Could not create index %s: some users share an email (ignoring case). "
                        "Merge or delete the duplicates, then restart.", index.name)
 
