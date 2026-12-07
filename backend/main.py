@@ -1,10 +1,6 @@
 import base64
 import binascii
-import json
 import logging
-import os
-import urllib.error
-import urllib.request
 
 from fastapi import FastAPI, Depends, HTTPException, Request
 from security import DUMMY_HASH, hash_password, require_admin, require_staff, verify_password
@@ -17,7 +13,8 @@ from sqlalchemy.exc import OperationalError, IntegrityError, ProgrammingError
 from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 from auth import create_session, hash_token, oauth2_scheme
-from routers import bmps, users, work_orders
+from routers import bmps, settings, users, work_orders
+from drive import send_pdf
 
 
 logger = logging.getLogger("uvicorn.error")
@@ -46,6 +43,7 @@ async def security_headers(request: Request, call_next):
 app.include_router(users.router)
 app.include_router(work_orders.router)
 app.include_router(bmps.router)
+app.include_router(settings.router)
 
 Base.metadata.create_all(bind=engine)
 
@@ -62,9 +60,6 @@ for index in User.__table__.indexes:
 def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
-# Google Apps Script web app that saves reports into the shared Drive folder
-APPS_SCRIPT_URL = os.getenv("APPS_SCRIPT_URL")
-APPS_SCRIPT_SECRET = os.getenv("APPS_SCRIPT_SECRET")
 
 
 # Health Checkpoint
@@ -143,9 +138,6 @@ def logout(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
 # Save a submitted report PDF to Google Drive
 @app.post("/reports")
 def upload_report(report: ReportUpload, user: User = Depends(require_staff), db: Session = Depends(get_db)):
-    if not APPS_SCRIPT_URL or not APPS_SCRIPT_SECRET:
-        raise HTTPException(status_code=500, detail="Report upload is not configured")
-
     try:
         pdf = base64.b64decode(report.pdf, validate=True)
     except binascii.Error:
@@ -153,17 +145,8 @@ def upload_report(report: ReportUpload, user: User = Depends(require_staff), db:
     if not pdf.startswith(b"%PDF"):
         raise HTTPException(status_code=400, detail="File is not a PDF")
 
-    # The secret stays here on the server; the browser never sees it
-    body = json.dumps({"secret": APPS_SCRIPT_SECRET, "filename": report.filename, "pdf": report.pdf})
-    request = urllib.request.Request(APPS_SCRIPT_URL, body.encode(), {"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(request, timeout=60) as res:
-            result = json.loads(res.read())
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
-        raise HTTPException(status_code=502, detail="Could not reach Google Drive")
-
-    if not result.get("ok"):
-        raise HTTPException(status_code=502, detail="Google Drive rejected the report")
+    # Through the Apps Script set on the Admin page (or this machine's .env); see drive.py
+    result = send_pdf(db, report.filename, report.pdf)
 
     # Each report opens a work order for the admins to track
     order = WorkOrder(

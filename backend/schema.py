@@ -122,3 +122,23 @@ class BmpResponse(BaseModel):
     lon: float
     created_by: str | None    # username
     created_at: datetime
+
+# Where submitted reports go (Admin page). Blank fields keep the saved value;
+# folder_url can be cleared with an empty string.
+class ReportDeliveryUpdate(BaseModel):
+    url: str | None = Field(default=None, pattern=r"^https://script\.google\.com/macros/s/[\w-]+/exec$")
+    secret: str | None = Field(default=None, min_length=8, max_length=200)
+    folder_url: str | None = Field(default=None, max_length=300)
+
+    @field_validator("url", "secret", mode="before")
+    @classmethod
+    def blank_is_none(cls, value):
+        return (value.strip() or None) if isinstance(value, str) else value
+
+    @field_validator("folder_url")
+    @classmethod
+    def drive_folder(cls, value):
+        value = value.strip() if value else value
+        if value and not value.startswith("https://drive.google.com/"):
+            raise ValueError("Use a link to a Google Drive folder")
+        return value
