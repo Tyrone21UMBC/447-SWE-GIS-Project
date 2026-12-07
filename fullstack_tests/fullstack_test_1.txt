@@ -1,0 +1,71 @@
+(.venv) PS C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project> python test_fullstack.py --use-running-servers
+Backend directory : C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\backend
+Frontend directory: C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\frontend
+
+Phase 1: Backend API & Aiven Integration Tests
+  [PASS] Backend: health, security headers & CORS (2.05s)
+  [PASS] Backend: login, /users/me & RBAC guards (1.68s)
+  [PASS] Backend: BMPs create / public list / 409 / delete (1.74s)
+  [PASS] Backend: Work orders list & status PATCH (1.01s)
+
+Phase 2: Frontend <-> Backend End-to-End Browser Tests
+  [FAIL] E2E: Public map & Contact page (1.71s)
+             2) <a class="" href="/login" data-discover="true">Log in</a> aka get_by_role("main").get_by_role("link", name="Log in")
+         
+         Call log:
+             - checking visibility of get_by_role("link", name="Log in")
+  [PASS] E2E: Register validation, signup & Aiven persistence (3.20s)
+  [PASS] E2E: Visitor login, Contact state & RequireAuth guard (3.46s)
+  [PASS] E2E: Staff /reports redirect-back & BMP lookup (3.14s)
+  [PASS] E2E: Admin dashboard, WorkOrders & live role promotion (4.78s)
+
+Cleaning up servers and test-created Aiven rows...
+Aiven cleanup complete (pre-existing data untouched).
+
+====================================================================
+Full-Stack Test Summary: 8 passed, 1 failed (total 9)
+====================================================================
+
+Failure details:
+
+--- E2E: Public map & Contact page ---
+Traceback (most recent call last):
+  File "C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\test_fullstack.py", line 306, in run
+    fn()
+    ~~^^
+  File "C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\test_fullstack.py", line 558, in t_e2e_public_pages
+    assert page.get_by_role("link", name="Log in").is_visible()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\.venv\Lib\site-packages\playwright\sync_api\_generated.py", line 12685, in is_visible
+    self._sync(self._impl_obj.is_visible(timeout=to_milliseconds(timeout)))
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\.venv\Lib\site-packages\playwright\_impl\_sync_base.py", line 124, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\.venv\Lib\site-packages\playwright\_impl\locator.py", line 693, in is_visible
+    return await self._frame.is_visible(self._selector, strict=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\.venv\Lib\site-packages\playwright\_impl\frame.py", line 1009, in is_visible
+    await self._channel.isVisible(
+        selector=selector, strict=strict, timeout=NO_TIMEOUT
+    )
+  File "C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\.venv\Lib\site-packages\playwright\_impl\channel_owner.py", line 398, in _mapped
+    return mapper(await awaitable)
+                  ^^^^^^^^^^^^^^^
+  File "C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\.venv\Lib\site-packages\playwright\_impl\channel_owner.py", line 387, in finish
+    raise e from None
+  File "C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\.venv\Lib\site-packages\playwright\_impl\channel_owner.py", line 352, in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project\.venv\Lib\site-packages\playwright\_impl\utils\zones.py", line 58, in run_async
+    return await func()
+           ^^^^^^^^^^^^
+playwright._impl._errors.Error: Locator.is_visible: Error: strict mode violation: get_by_role("link", name="Log in") resolved to 2 elements:
+    1) <a href="/login" data-discover="true" class="primary-button">…</a> aka get_by_role("banner").get_by_role("link", name="Log in")
+    2) <a class="" href="/login" data-discover="true">Log in</a> aka get_by_role("main").get_by_role("link", name="Log in")
+
+Call log:
+    - checking visibility of get_by_role("link", name="Log in")
+
+
+(.venv) PS C:\Users\gabri\Downloads\CMSC447\447-SWE-GIS-Project>

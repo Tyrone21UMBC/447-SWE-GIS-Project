@@ -1,0 +1,6 @@
+pytest>=8
+httpx>=0.27            # required by fastapi.testclient.TestClient
+pwdlib[argon2]         # same hasher the app uses
+email-validator        # pydantic EmailStr
+# optional, only if you run the suite against a throw-away Postgres database:
+# psycopg2-binary
