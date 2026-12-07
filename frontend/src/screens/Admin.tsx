@@ -1,5 +1,6 @@
 import Header from "../components/Header.tsx";
 import BmpInventory from "../components/BmpInventory.tsx";
+import ReportDeliverySettings from "../components/ReportDeliverySettings.tsx";
 import WorkOrdersModal, { StatusPill, formatDate, type WorkOrder, type WorkOrderStatus, type WorkOrderTab } from "../components/WorkOrdersModal.tsx";
 import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
@@ -224,6 +225,8 @@ function Admin() {
 
           <BmpInventory />
         </div>
+
+        <ReportDeliverySettings />
       </main>
       {modalTab && orders && (
         <WorkOrdersModal orders={orders} initialTab={modalTab} onClose={closeModal} onStatusChange={changeStatus} />

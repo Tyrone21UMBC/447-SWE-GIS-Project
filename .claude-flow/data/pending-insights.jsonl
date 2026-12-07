@@ -104,3 +104,5 @@
 {"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/data/facilityTypes.ts","success":true,"timestamp":1796363632984,"sessionId":null}
 {"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/components/BmpCard.tsx","success":true,"timestamp":1796363671859,"sessionId":null}
 {"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/components/BmpCard.css","success":true,"timestamp":1796363672052,"sessionId":null}
+{"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/backend/routers/settings.py","success":true,"timestamp":1796609258219,"sessionId":null}
+{"type":"edit","file":"/home/tejast/Documents/Projects/UMBC_Map/frontend/src/components/ReportDeliverySettings.tsx","success":true,"timestamp":1796609357833,"sessionId":null}

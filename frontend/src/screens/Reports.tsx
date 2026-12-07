@@ -1,15 +1,31 @@
 import Header from "../components/Header.tsx";
 import PdfViewer from "../components/PdfViewer.tsx";
 import BmpSummary from "../components/BmpSummary.tsx";
-import type { CSSProperties } from 'react';
-import { useParams } from 'react-router';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { NavLink, useParams } from 'react-router';
+import { AlertTriangle } from 'lucide-react';
 import { getBmp, useBmps } from '../data/bmps.ts';
+import { apiFetch, useSession } from '../auth.ts';
+
+// Whether reports can reach Google Drive, checked before anyone fills in the checklist
+function useDeliveryReady() {
+  const [ready, setReady] = useState<boolean | null>(null);
+  useEffect(() => {
+    apiFetch('/settings/report-delivery/status')
+      .then(res => (res.ok ? res.json() : null))
+      .then(body => setReady(body ? body.configured : null))
+      .catch(() => setReady(null));   // unknown: say nothing, Submit reports any problem
+  }, []);
+  return ready;
+}
 
 function Reports(){
   // App navigates to /reports/<SWM Tracking Number>
   const { bmpId } = useParams();
   const { records, loaded } = useBmps();
   const data = getBmp(bmpId, records);
+  const deliveryReady = useDeliveryReady();
+  const isAdmin = useSession()?.role === 'admin';
   return (
       <div>
           <Header />
@@ -24,6 +40,18 @@ function Reports(){
 
               </style>
                 <div style={reportsStyles.reportsContent}>
+                  {deliveryReady === false && (
+                    <div role="alert" style={reportsStyles.notReady}>
+                      <AlertTriangle size={20} style={{ flexShrink: 0 }} />
+                      <span>
+                        <strong>Reports can't be sent yet.</strong> Google Drive isn't connected for this app,
+                        so Submit will fail.{' '}
+                        {isAdmin
+                          ? <>Set it up under <NavLink to="/admin" style={{ color: 'inherit', fontWeight: 600 }}>Report delivery on the Admin page</NavLink>.</>
+                          : 'Ask an admin to set up report delivery on the Admin page.'}
+                      </span>
+                    </div>
+                  )}
                   {data ? (
                     <BmpSummary record={data} records={records} />
                   ) : bmpId && !loaded ? (
@@ -54,6 +82,22 @@ const reportsStyles:Record <string, CSSProperties> = {
         // "safe": on screens narrower than the checklist, overflow to the right (scrollable)
         // instead of off the left edge, where it can't be reached
         alignItems: "safe center",
+    },
+    notReady: {
+        boxSizing: "border-box",
+        display: "flex",
+        alignItems: "flex-start",
+        gap: "10px",
+        width: "100%",
+        maxWidth: "990px",
+        marginTop: "16px",
+        padding: "12px 16px",
+        borderRadius: "10px",
+        backgroundColor: "#fffbeb",
+        color: "#92400e",
+        fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+        fontSize: "15px",
+        lineHeight: 1.45,
     },
     reportsNav: {
         backgroundColor: "FF0000",

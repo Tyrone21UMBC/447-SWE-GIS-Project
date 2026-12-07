@@ -79,3 +79,16 @@ class Bmp(Base):
     created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
 
     creator = relationship(User)
+
+
+# App-wide settings an admin changes on the Admin page, such as where reports are sent.
+# Kept in the shared database so every teammate's backend uses the same ones.
+class Setting(Base):
+    __tablename__ = "settings"
+
+    key = Column(String, primary_key=True)
+    value = Column(String, nullable=False)
+    updated_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+
+    updater = relationship(User)
