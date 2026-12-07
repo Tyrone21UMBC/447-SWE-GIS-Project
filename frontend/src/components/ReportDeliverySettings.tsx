@@ -157,7 +157,9 @@ export default function ReportDeliverySettings() {
         <form onSubmit={save} style={deliveryStyles.form} noValidate>
           <label style={deliveryStyles.field}>
             <span style={deliveryStyles.label}>Apps Script web app URL</span>
-            <input value={url} onChange={e => setUrl(e.target.value)} disabled={busy !== null}
+            {/* Not a login form: keep password managers from filling in the admin's email and password */}
+            <input type="url" name="apps-script-url" autoComplete="off" data-1p-ignore data-lpignore="true"
+              value={url} onChange={e => setUrl(e.target.value)} disabled={busy !== null}
               placeholder={delivery.url_preview ? "Leave blank to keep the current one" : "https://script.google.com/macros/s/…/exec"}
               style={{ ...deliveryStyles.input, ...(urlProblem ? deliveryStyles.inputInvalid : {}) }} aria-invalid={!!urlProblem} />
             <span style={urlProblem ? deliveryStyles.error : deliveryStyles.hint}>
@@ -166,13 +168,15 @@ export default function ReportDeliverySettings() {
           </label>
           <label style={deliveryStyles.field}>
             <span style={deliveryStyles.label}>Secret</span>
-            <input type="password" value={secret} onChange={e => setSecret(e.target.value)} disabled={busy !== null} autoComplete="off"
+            <input type="password" name="apps-script-secret" value={secret} onChange={e => setSecret(e.target.value)} disabled={busy !== null}
+              autoComplete="new-password" data-1p-ignore data-lpignore="true"
               placeholder={delivery.url_preview ? "Leave blank to keep the current one" : "The secret the script checks"} style={deliveryStyles.input} />
             <span style={deliveryStyles.hint}>Stays on the server. It's never shown again, even to admins.</span>
           </label>
           <label style={deliveryStyles.field}>
             <span style={deliveryStyles.label}>Reports folder link (optional)</span>
-            <input value={folder} onChange={e => setFolder(e.target.value)} disabled={busy !== null}
+            <input type="url" name="reports-folder" autoComplete="off" data-1p-ignore data-lpignore="true"
+              value={folder} onChange={e => setFolder(e.target.value)} disabled={busy !== null}
               placeholder="https://drive.google.com/drive/folders/…" style={deliveryStyles.input} />
             <span style={deliveryStyles.hint}>Teammates need this folder shared with them in Google Drive to open the reports.</span>
           </label>
