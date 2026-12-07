@@ -96,6 +96,7 @@ from ratelimit import login_failures_by_email, login_failures_by_ip, signups_by_
 from roles import UserRoles  # noqa: E402
 from security import hash_password  # noqa: E402
 from statuses import WorkOrderStatus  # noqa: E402
+import drive as drive_module
 
 DEFAULT_PASSWORD = "password123"
 _DEFAULT_HASH = hash_password(DEFAULT_PASSWORD)
@@ -255,5 +256,5 @@ def drive(monkeypatch):
             raise state.error
         return _FakeHttpResponse(state.response)
 
-    monkeypatch.setattr(main.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(drive_module.urllib.request, "urlopen", fake_urlopen)
     return state

@@ -92,12 +92,12 @@ class TestUpstreamFailures:
     """Whatever goes wrong with Drive, the user gets a clear error and no work order exists."""
 
     def test_not_configured_is_500(self, client, staff, drive, monkeypatch, db):
-        monkeypatch.setattr(main, "APPS_SCRIPT_URL", None)
+        monkeypatch.delenv("APPS_SCRIPT_URL", raising=False)
         res = submit(client, staff.headers)
         assert (res.status_code, res.json()["detail"]) == (500, "Report upload is not configured")
 
     def test_secret_missing_is_500(self, client, staff, drive, monkeypatch):
-        monkeypatch.setattr(main, "APPS_SCRIPT_SECRET", None)
+        monkeypatch.delenv("APPS_SCRIPT_SECRET", raising=False)
         assert submit(client, staff.headers).status_code == 500
 
     @pytest.mark.parametrize("error", [URLError("down"), TimeoutError()])
