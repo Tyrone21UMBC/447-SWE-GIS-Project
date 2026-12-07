@@ -5,13 +5,11 @@ SAFETY: the suite DROPS AND RECREATES ALL TABLES before every test. It therefore
 reads DATABASE_URL from your .env (that is your Aiven database). By default it uses a
 throw-away SQLite file. To run against Postgres instead, set TEST_DATABASE_URL to a
 *separate* database whose URL contains the word "test".
-
-Everything that touches the environment has to happen BEFORE `import main`, because
-database.py raises without DATABASE_URL and main.py runs create_all() on import.
 """
 import base64
 import json
 import os
+import shutil
 import sys
 import tempfile
 from collections import namedtuple
@@ -25,25 +23,55 @@ sys.path.insert(0, str(BACKEND_DIR))
 
 # ---- 1. Environment (before any app import) --------------------------------------------
 _test_url = os.getenv("TEST_DATABASE_URL")
+_tmp_dir = None
 if not _test_url:
-    _test_url = f"sqlite:///{tempfile.mkdtemp(prefix='bmp-tests-')}/test.db"
-if not _test_url.startswith("sqlite") and "test" not in _test_url.lower():
+    _tmp_dir = tempfile.mkdtemp(prefix="bmp-tests-")
+    _test_url = f"sqlite:///{Path(_tmp_dir) / 'test.db'}"
+elif not _test_url.startswith("sqlite") and "test" not in _test_url.lower():
     pytest.exit("Refusing to run: TEST_DATABASE_URL must contain 'test' (the suite wipes all tables).")
 
-os.environ["DATABASE_URL"] = _test_url           # load_dotenv() does not override existing vars
+os.environ["DATABASE_URL"] = _test_url
 os.environ["APPS_SCRIPT_URL"] = "https://script.example.test/exec"
 os.environ["APPS_SCRIPT_SECRET"] = "test-secret"
 
-# ---- 2. SQLite drops time zones; the app compares expires_at with an aware datetime ------
-# Postgres (Aiven) returns aware datetimes. This makes SQLite behave the same way, without
-# touching the app code.
+# ---- 2. SQLite compatibility shims (without altering app/database.py code) -------------
 import sqlalchemy  # noqa: E402
+from sqlalchemy import event  # noqa: E402
+from sqlalchemy.engine import Engine  # noqa: E402
+from sqlalchemy.exc import OperationalError  # noqa: E402
 from sqlalchemy.types import TypeDecorator  # noqa: E402
 
+# Strip Aiven/Postgres-only connect_args (e.g., sslmode) when database.py creates a SQLite engine
+_real_create_engine = sqlalchemy.create_engine
 
+
+def _test_create_engine(url, *args, **kwargs):
+    if str(url).startswith("sqlite"):
+        kwargs["connect_args"] = {"check_same_thread": False}
+        kwargs.pop("pool_size", None)
+        kwargs.pop("max_overflow", None)
+    return _real_create_engine(url, *args, **kwargs)
+
+
+sqlalchemy.create_engine = _test_create_engine
+
+
+# Enforce foreign keys on SQLite so ON DELETE SET NULL / CASCADE match Postgres behavior
+@event.listens_for(Engine, "connect")
+def _set_sqlite_pragma(dbapi_connection, connection_record):
+    if dbapi_connection.__class__.__module__.startswith("sqlite3"):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+
+# SQLite drops tzinfo; return UTC-aware datetimes so comparisons with datetime.now(timezone.utc) work
 class _UtcDateTime(TypeDecorator):
     impl = sqlalchemy.DateTime
     cache_ok = True
+
+    def __init__(self, timezone=False):
+        super().__init__(timezone=timezone)
 
     def process_bind_param(self, value, dialect):
         if value is not None and value.tzinfo is not None:
@@ -70,7 +98,7 @@ from security import hash_password  # noqa: E402
 from statuses import WorkOrderStatus  # noqa: E402
 
 DEFAULT_PASSWORD = "password123"
-_DEFAULT_HASH = hash_password(DEFAULT_PASSWORD)   # hashing is deliberately slow: do it once
+_DEFAULT_HASH = hash_password(DEFAULT_PASSWORD)
 
 Account = namedtuple("Account", "id email headers")
 
@@ -96,10 +124,23 @@ REPORT_PAYLOAD = {
 
 
 # ---- Fixtures ---------------------------------------------------------------------------------
+@pytest.fixture(scope="session", autouse=True)
+def cleanup_temp_db():
+    yield
+    engine.dispose()
+    if _tmp_dir:
+        shutil.rmtree(_tmp_dir, ignore_errors=True)
+
+
 @pytest.fixture(autouse=True)
 def clean_state():
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+    for index in User.__table__.indexes:
+        try:
+            index.create(bind=engine, checkfirst=True)
+        except OperationalError:
+            pass
     for limiter in (login_failures_by_email, login_failures_by_ip, signups_by_ip):
         limiter.attempts.clear()
     yield
