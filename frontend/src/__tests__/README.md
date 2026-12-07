@@ -65,7 +65,7 @@ npx vitest run
 ## Not covered (files not provided, or not unit-testable)
 
 - `App.tsx` / the ArcGIS map, `BmpCard`, `bmpLayer.ts`: ArcGIS needs a real browser/WebGL. Use Playwright for
-  map clicks, search, "Report an issue" and the BMP selection outline.
+  map clicks, search, "Submit a work order" and the BMP selection outline.
 - `RequireAuth`, `Header`, `PdfViewer`, `BmpSummary`, `BmpInventory`, `WorkOrdersModal`, `data/bmps.ts`: not uploaded
   (they are stubbed in the tests above). Send them and I will add suites; `RequireAuth` and `PdfViewer`
   (which should POST to `/reports`) matter most.

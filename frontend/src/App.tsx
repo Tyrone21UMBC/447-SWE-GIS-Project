@@ -243,7 +243,7 @@ function App() {
 
           </arcgis-map>
       
-          {/* Replaces the ArcGIS popup; its buttons include Report an issue */}
+          {/* Replaces the ArcGIS popup; its buttons include Submit a work order */}
           {selected && viewReady && (
             <BmpCard record={selected} view={mapRef.current.view} onClose={closeCard} />
           )}

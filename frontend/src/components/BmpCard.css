@@ -192,7 +192,7 @@
 }
 
 .bmp-primary {
-  flex: 1;
+  flex: 1 1 auto;
   border: none;
   background: #111;
   color: #f7cc0d;
@@ -202,7 +202,14 @@
   background: #2a2a2a;
 }
 
+/* Labels stay on one line; when both don't fit, Directions takes its own row */
+.bmp-primary,
 .bmp-secondary {
+  white-space: nowrap;
+}
+
+.bmp-secondary {
+  flex: 1 0 auto;
   border: 1px solid #d1d5db;
   background: #fff;
   color: #111;
