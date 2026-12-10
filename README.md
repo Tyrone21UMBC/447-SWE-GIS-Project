@@ -67,6 +67,12 @@ Once you've cloned the repository
   4. Then run <code>uvicorn main:app --reload</code> to actually run the backend application. A success message will look like this "Application startup complete".
 
 
+## Running on non-host device
+- Change the API_URL2 variable in frontend/src/auth.ts to be API_URL and change the original API_URL variable to be API_URL2. Make sure to switch back to normal when done running 
+- Run backend as <code>uvicorn main:app --host 0.0.0.0 --port 8000 --reload</code>
+- Run frontend as <code>npm run dev -- --host</code>
+- Remember to switch the API_URL names accordingly
+
 ## For Developers
 When you open the readme file on VSCode, run this command to see the preview page with live changes.
 Type out: Ctrl + k then v (mac -> Cmd + k then Cmd + v)

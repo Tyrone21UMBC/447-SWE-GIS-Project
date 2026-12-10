@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
+export const API_URL2 = "http://10.0.0.15:8000";  // I use this for the non-host device to run on my iPad
 export const API_URL = "http://localhost:8000";
 
 // The login session, kept in localStorage so it survives reloads and is shared between tabs.

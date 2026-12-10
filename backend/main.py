@@ -23,7 +23,10 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:5174"],
+    # the third link in allow_origins, the one with the ip address 10.0.0.15 is from a certain developer's device.
+    # this will allow him to run the frontend and backend on his non-host device (which means if he's running the 
+    # application on VSCode on his laptop (host device), he can also run it on his Ipad, or phone (non-host device)).
+    allow_origins=["http://localhost:5173", "http://localhost:5174", "http://10.0.0.15:5173"],
     allow_credentials=False,   # the token goes in a header; no cookies to send
     allow_methods=["*"],
     allow_headers=["*"],
