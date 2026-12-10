@@ -2,7 +2,7 @@
 import FeatureLayer from '@arcgis/core/layers/FeatureLayer.js'
 import Graphic from '@arcgis/core/Graphic.js'
 import Extent from '@arcgis/core/geometry/Extent.js'
-import type { BmpRecord } from '../data/bmps.ts'
+import { SERVICE_AREA, type BmpRecord } from '../data/bmps.ts'
 
 export const BMP_LAYER_ID = 'umbc-bmps';
 
@@ -38,6 +38,15 @@ export function createBmpLayer(records: BmpRecord[]) {
       symbol: { type: 'simple-fill', color: [247, 204, 13, 0.35], outline: { color: '#f7cc0d', width: 1.5 } },
     },
   });
+}
+
+// How far the main map can be panned: the service area, plus any BMP outside it
+export function mapBounds(records: { lat: number; lon: number }[]) {
+  const area = new Extent({
+    xmin: SERVICE_AREA.lon[0], xmax: SERVICE_AREA.lon[1], ymin: SERVICE_AREA.lat[0], ymax: SERVICE_AREA.lat[1],
+    spatialReference: { wkid: 4326 },
+  });
+  return records.length ? area.union(extentAround(records)) : area;
 }
 
 // The BMPs plus a margin (degrees; 0.002 is ~200 m)

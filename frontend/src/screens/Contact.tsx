@@ -93,11 +93,11 @@ function Contact() {
           <div style={{ flex: "1 1 300px" }}>
             <h2 style={{ ...contactStyles.cardTitle, marginBottom: "6px" }}>Reporting a problem with a BMP?</h2>
             <p style={{ margin: 0 }}>
-              {/* Work orders need a staff or admin account; logging in lands on the map */}
+              {/* Reports need a staff or admin account; logging in lands on the map */}
               {!session && <>Log in with a Staff account, then find </>}
-              {session && !canReport && <>Work orders need a Staff account; ask an admin for one. Then find </>}
+              {session && !canReport && <>Reports need a Staff account; ask an admin for one. Then find </>}
               {canReport && <>Find </>}
-              the BMP on the map, click it, and choose <strong>Submit a work order</strong>. The inspection
+              the BMP on the map, click it, and choose <strong>Create a report</strong>. The inspection
               checklist opens with the BMP's details already filled in.
             </p>
           </div>

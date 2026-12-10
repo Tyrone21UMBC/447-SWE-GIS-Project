@@ -44,13 +44,13 @@ window.addEventListener('storage', e => {
   listeners.forEach(l => l());
 });
 
-function subscribe(listener: () => void) {
+export function subscribeSession(listener: () => void) {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }
 
 export function useSession() {
-  return useSyncExternalStore(subscribe, getSession);
+  return useSyncExternalStore(subscribeSession, getSession);
 }
 
 export function hasRole(session: Session | null, roles?: Role[]) {

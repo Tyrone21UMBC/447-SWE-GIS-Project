@@ -2,10 +2,11 @@ import Header from "../components/Header.tsx";
 import PdfViewer from "../components/PdfViewer.tsx";
 import BmpSummary from "../components/BmpSummary.tsx";
 import { useEffect, useState, type CSSProperties } from 'react';
-import { NavLink, useParams } from 'react-router';
+import { Navigate, NavLink, useParams } from 'react-router';
 import { AlertTriangle } from 'lucide-react';
 import { getBmp, useBmps } from '../data/bmps.ts';
 import { apiFetch, useSession } from '../auth.ts';
+import { draftKey, unsentReportPath } from '../components/reportDraft.ts';
 
 // Whether reports can reach Google Drive, checked before anyone fills in the checklist
 function useDeliveryReady() {
@@ -25,7 +26,13 @@ function Reports(){
   const { records, loaded } = useBmps();
   const data = getBmp(bmpId, records);
   const deliveryReady = useDeliveryReady();
-  const isAdmin = useSession()?.role === 'admin';
+  const session = useSession();
+  const isAdmin = session?.role === 'admin';
+  // While an app-added BMP loads, the URL's ID stands in for it
+  const draft = draftKey(data?.trackingNumber ?? bmpId);
+  // The Reports tab goes back to a checklist the inspector left unsent
+  const unsent = bmpId ? null : unsentReportPath();
+  if (unsent && unsent !== '/reports') return <Navigate to={unsent} replace />;
   return (
       <div>
           <Header />
@@ -61,7 +68,10 @@ function Reports(){
                   ) : (
                     <p>No BMP selected. Pick one on the map to prefill the checklist.</p>
                   )}
+                  {/* A new key per BMP starts a fresh checklist (or that BMP's draft) when the BMP changes */}
                   <PdfViewer
+                    key={draft}
+                    draftKey={draft}
                     file="/CBLP BMP Checklists_v7_Verification_022023.pdf"
                     data={data}
                   />

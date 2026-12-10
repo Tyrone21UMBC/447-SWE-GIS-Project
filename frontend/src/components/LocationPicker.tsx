@@ -8,14 +8,14 @@ import Graphic from '@arcgis/core/Graphic.js'
 import Point from '@arcgis/core/geometry/Point.js'
 import Extent from '@arcgis/core/geometry/Extent.js'
 import { createBmpLayer } from '../map/bmpLayer.ts'
-import { ADD_BOUNDS, type BmpRecord } from '../data/bmps.ts'
+import { SERVICE_AREA, type BmpRecord } from '../data/bmps.ts'
 
 export type LatLon = { lat: number; lon: number };
 type Props = { value: LatLon | null; onChange: (value: LatLon) => void; records: BmpRecord[] };
 
 const PIN = { type: 'simple-marker' as const, style: 'circle' as const, size: 16, color: '#e11d48', outline: { color: '#fff', width: 2 } };
 const BOUNDS = new Extent({
-  xmin: ADD_BOUNDS.lon[0], xmax: ADD_BOUNDS.lon[1], ymin: ADD_BOUNDS.lat[0], ymax: ADD_BOUNDS.lat[1],
+  xmin: SERVICE_AREA.lon[0], xmax: SERVICE_AREA.lon[1], ymin: SERVICE_AREA.lat[0], ymax: SERVICE_AREA.lat[1],
   spatialReference: { wkid: 4326 },
 });
 const round = (n: number) => Math.round(n * 1e6) / 1e6;   // ~10 cm
@@ -35,7 +35,7 @@ export default function LocationPicker({ value, onChange, records }: Props) {
     const ready = () => {
       const view = el.view;
       if (!view?.map || clickHandle) return;
-      view.constraints = { geometry: BOUNDS, minScale: 20000, maxScale: 300, rotationEnabled: false };
+      view.constraints = { geometry: BOUNDS, minScale: 30000, maxScale: 300, rotationEnabled: false };
       // Existing BMPs for reference, under the pin; clicks place the pin rather than open popups
       view.map.addMany([createBmpLayer(records), pins.current]);
       view.popupEnabled = false;

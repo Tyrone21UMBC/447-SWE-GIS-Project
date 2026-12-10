@@ -49,6 +49,8 @@ class WorkOrder(Base):
     bmp_name = Column(String)
     filename = Column(String, nullable=False)
     drive_url = Column(String, nullable=False)
+    # No longer shown or changed (reports have no status); kept so the shared database's
+    # table doesn't need a migration
     status = Column(Enum(WorkOrderStatus),
                     default=WorkOrderStatus.PENDING,
                     nullable=False

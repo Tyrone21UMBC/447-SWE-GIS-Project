@@ -23,7 +23,8 @@ import Graphic from '@arcgis/core/Graphic.js'
 import Polygon from '@arcgis/core/geometry/Polygon.js'
 import BmpCard, { useIsNarrow } from './components/BmpCard.tsx'
 import { getBmp, useBmps, type BmpRecord } from './data/bmps.ts'
-import { BMP_LAYER_ID, createBmpLayer, extentAround } from './map/bmpLayer.ts'
+import { BMP_LAYER_ID, createBmpLayer, mapBounds } from './map/bmpLayer.ts'
+import AreaJump from './components/AreaJump.tsx'
 
 // import for the CSS styling format
 import type { CSSProperties } from "react";
@@ -77,9 +78,9 @@ function App() {
       const view = mapElement.view;
 
       if (view && view.map) {
-        // Keep the view on campus: panning stops at the edge of our BMPs plus a margin,
-        // and zooming out stops at about the whole campus
-        view.constraints = { geometry: extentAround(recordsRef.current), minScale: 20000, maxScale: 500, rotationEnabled: false };
+        // Keep the view on the areas Facilities Management looks after (main campus, South
+        // Campus, Spring Grove): panning stops at their edge, zooming out at about all of them
+        view.constraints = { geometry: mapBounds(recordsRef.current), minScale: 30000, maxScale: 500, rotationEnabled: false };
 
         // Our BmpCard replaces the ArcGIS popup
         view.popupEnabled = false;
@@ -131,7 +132,7 @@ function App() {
     if (old) view.map.remove(old);
     view.map.add(createBmpLayer(records), 0);
     layerRecords.current = records;
-    view.constraints = { ...view.constraints, geometry: extentAround(records) };
+    view.constraints = { ...view.constraints, geometry: mapBounds(records) };
   }, [records, viewReady]);
 
   // Zoom to and select the BMP in the URL, once it's in the list
@@ -243,7 +244,9 @@ function App() {
 
           </arcgis-map>
       
-          {/* Replaces the ArcGIS popup; its buttons include Submit a work order */}
+          {viewReady && <AreaJump view={mapRef.current.view} />}
+
+          {/* Replaces the ArcGIS popup; its buttons include Create a report */}
           {selected && viewReady && (
             <BmpCard record={selected} view={mapRef.current.view} onClose={closeCard} />
           )}

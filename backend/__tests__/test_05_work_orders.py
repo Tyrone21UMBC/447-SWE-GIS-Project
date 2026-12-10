@@ -1,10 +1,9 @@
-"""FUNCTION: the admin work-order queue (GET /work-orders, PATCH /work-orders/{id})."""
+"""FUNCTION: the admin list of submitted reports (GET /work-orders). Reports have no status to change."""
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from models import User, WorkOrder
-from statuses import WorkOrderStatus
 
 T0 = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
 
@@ -28,10 +27,9 @@ class TestListing:
     def test_shape_and_submitter_username(self, client, admin, staff, make_order):
         make_order(submitter_id=staff.id)
         order = client.get("/work-orders", headers=admin.headers).json()[0]
-        assert set(order) == {"id", "bmp_id", "bmp_name", "filename", "drive_url", "status",
+        assert set(order) == {"id", "bmp_id", "bmp_name", "filename", "drive_url",
                               "submitted_by", "created_at", "updated_at"}
         assert order["submitted_by"] == "Sam Staff"
-        assert order["status"] == "pending"
 
     def test_deleted_submitter_shows_as_null(self, client, admin, make_order, db):
         order = make_order(submitter_id=None)   # what ON DELETE SET NULL leaves behind
@@ -56,35 +54,10 @@ class TestListing:
         assert res.json()[0]["bmp_name"] == "order 2"
 
 
-class TestStatusUpdates:
-    @pytest.mark.parametrize("new", ["pending", "in_progress", "completed"])
-    def test_valid_transitions_from_any_status(self, client, admin, make_order, new):
-        order = make_order(status=WorkOrderStatus.IN_PROGRESS)
-        res = client.patch(f"/work-orders/{order.id}", json={"status": new}, headers=admin.headers)
-        assert res.status_code == 200
-        assert res.json()["status"] == new
+class TestNoStatus:
+    """Facilities Management asked for reports without a Pending / In progress / Completed status."""
 
-    def test_change_is_persisted_and_updated_at_moves(self, client, admin, make_order, db):
-        order = make_order(created_at=T0)
-        client.patch(f"/work-orders/{order.id}", json={"status": "completed"}, headers=admin.headers)
-        db.expire_all()
-        saved = db.get(WorkOrder, order.id)
-        assert saved.status == WorkOrderStatus.COMPLETED
-        assert saved.updated_at > T0
-        assert saved.created_at == T0
-
-    @pytest.mark.parametrize("bad", ["done", "COMPLETED", "", None, 3])
-    def test_invalid_status_is_422(self, client, admin, make_order, bad):
+    def test_status_cannot_be_changed(self, client, admin, make_order):
         order = make_order()
-        res = client.patch(f"/work-orders/{order.id}", json={"status": bad}, headers=admin.headers)
-        assert res.status_code == 422
-
-    def test_unknown_order_is_404(self, client, admin):
-        res = client.patch("/work-orders/9999", json={"status": "completed"}, headers=admin.headers)
-        assert (res.status_code, res.json()["detail"]) == (404, "Work order not found")
-
-    def test_response_is_the_full_updated_order(self, client, admin, make_order):
-        """Admin.tsx replaces its list entry with this body, so it must be a complete work order."""
-        order = make_order()
-        body = client.patch(f"/work-orders/{order.id}", json={"status": "completed"}, headers=admin.headers).json()
-        assert body["id"] == order.id and body["filename"] == "inspection.pdf"
+        res = client.patch(f"/work-orders/{order.id}", json={"status": "completed"}, headers=admin.headers)
+        assert res.status_code == 404     # there is no such route any more

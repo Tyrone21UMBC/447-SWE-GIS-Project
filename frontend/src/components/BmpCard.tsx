@@ -146,11 +146,11 @@ export default function BmpCard({ record, view, onClose }: Props) {
 
         <div className="bmp-actions">
           {!session ? (
-            <button className="bmp-primary" onClick={report}><LogIn size={16} /> Log in to submit a work order</button>
+            <button className="bmp-primary" onClick={report}><LogIn size={16} /> Log in to create a report</button>
           ) : canReport ? (
-            <button className="bmp-primary" onClick={report}><ClipboardList size={16} /> Submit a work order</button>
+            <button className="bmp-primary" onClick={report}><ClipboardList size={16} /> Create a report</button>
           ) : (
-            <p className="bmp-note">Visitor accounts can't submit work orders. Ask an admin for Staff access.</p>
+            <p className="bmp-note">Visitor accounts can't create reports. Ask an admin for Staff access.</p>
           )}
           <a className="bmp-secondary" href={directions} target="_blank" rel="noreferrer">
             <Navigation size={16} /> Directions

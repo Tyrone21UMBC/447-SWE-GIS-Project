@@ -90,7 +90,7 @@ describe("'Reporting a problem' card depends on who is looking", () => {
   it("visitor: says a Staff account is needed, and offers the map", () => {
     loginAs("visitor");
     renderAt("2026-12-07T15:00:00Z");
-    expect(screen.getByText(/Work orders need a Staff account; ask an admin/)).toBeInTheDocument();
+    expect(screen.getByText(/Reports need a Staff account; ask an admin/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open the map" })).toHaveAttribute("href", "/");
   });
 
@@ -98,7 +98,7 @@ describe("'Reporting a problem' card depends on who is looking", () => {
     loginAs(role);
     renderAt("2026-12-07T15:00:00Z");
     expect(screen.queryByText(/Log in with a Staff account/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Work orders need a Staff account/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Reports need a Staff account/)).not.toBeInTheDocument();
     expect(screen.getByText(/the BMP on the map, click it, and choose/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open the map" })).toBeInTheDocument();
   });

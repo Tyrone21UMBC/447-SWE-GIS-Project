@@ -68,9 +68,9 @@ class TestCreate:
         assert create(client, admin.headers, sf_number=sf).status_code == 422
 
     @pytest.mark.parametrize("lat,lon,ok", [
-        (39.24, -76.73, True), (39.27, -76.69, True),      # the corners of the allowed box
-        (39.2399, -76.71, False), (39.2701, -76.71, False),
-        (39.255, -76.7301, False), (39.255, -76.6899, False),
+        (39.228, -76.74, True), (39.28, -76.69, True),     # the corners of the allowed box
+        (39.2279, -76.71, False), (39.2801, -76.71, False),
+        (39.255, -76.7401, False), (39.255, -76.6899, False),
         (-76.71, 39.255, False),                            # latitude and longitude swapped
         (0, 0, False),
     ])

@@ -25,8 +25,9 @@ frontend/                     -> copy next to vite.config.ts (merge into your co
     Login.test.tsx              validation, success + redirect, every error path
     Register.test.tsx           inline validation, success, 409 / 422 / 429 / network errors
     Contact.test.tsx            open/closed badge in Eastern time (incl. DST), role-based report card
-    Reports.test.tsx            which BMP the checklist page shows (loading / not found / none)
-    Admin.test.tsx              user list, search + filters, role changes, work-order tiles and modal
+    Reports.test.tsx            which BMP the checklist page shows (loading / not found / none), unsent drafts
+    reportDraft.test.tsx        unsent checklists kept per person and BMP; site address from location
+    Admin.test.tsx              user list, search + filters, role changes, submitted-report tiles and modal
 ```
 
 ## Run
@@ -65,7 +66,7 @@ npx vitest run
 ## Not covered (files not provided, or not unit-testable)
 
 - `App.tsx` / the ArcGIS map, `BmpCard`, `bmpLayer.ts`: ArcGIS needs a real browser/WebGL. Use Playwright for
-  map clicks, search, "Submit a work order" and the BMP selection outline.
+  map clicks, search, "Create a report" and the BMP selection outline.
 - `RequireAuth`, `Header`, `PdfViewer`, `BmpSummary`, `BmpInventory`, `WorkOrdersModal`, `data/bmps.ts`: not uploaded
   (they are stubbed in the tests above). Send them and I will add suites; `RequireAuth` and `PdfViewer`
   (which should POST to `/reports`) matter most.

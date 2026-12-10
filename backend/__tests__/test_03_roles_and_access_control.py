@@ -58,7 +58,6 @@ ADMIN_ONLY = [
     ("GET", "/users", None),
     ("PATCH", "/users/999/role", {"role": "staff"}),
     ("GET", "/work-orders", None),
-    ("PATCH", "/work-orders/999", {"status": "completed"}),
     ("POST", "/bmps", BMP_PAYLOAD),
     ("DELETE", "/bmps/999", None),
 ]

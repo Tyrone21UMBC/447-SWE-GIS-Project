@@ -1,4 +1,4 @@
-// FUNCTION: the Admin dashboard (src/screens/Admin.tsx): user list, role changes, work-order tiles
+// FUNCTION: the Admin dashboard (src/screens/Admin.tsx): user list, role changes, submitted-report tiles
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,23 +7,16 @@ import { bodyOf, json, loginAs, networkDown, resetSession, stubApi } from "./hel
 
 vi.mock("../components/Header.tsx", () => ({ default: () => null }));
 vi.mock("../components/BmpInventory.tsx", () => ({ default: () => <div data-testid="inventory" /> }));
-// A tiny stand-in for the modal: shows which tab opened and lets a test trigger a status change.
-vi.mock("../components/WorkOrdersModal.tsx", async () => {
-  const { useState } = await import("react");
+// A tiny stand-in for the modal: shows which tab opened and how many reports it got
+vi.mock("../components/SubmittedReportsModal.tsx", async importOriginal => {
+  const real = await importOriginal<typeof import("../components/SubmittedReportsModal.tsx")>();
   return {
-    default: ({ orders, initialTab, onClose, onStatusChange }: any) => {
-      const [error, setError] = useState("");
-      return (
-        <div role="dialog" data-tab={initialTab} data-count={orders.length}>
-          <button onClick={onClose}>close modal</button>
-          <button onClick={() => onStatusChange(orders[0], "completed").catch((e: Error) => setError(e.message))}>
-            complete first
-          </button>
-          {error && <p data-testid="modal-error">{error}</p>}
-        </div>
-      );
-    },
-    StatusPill: ({ status }: any) => <span data-testid="pill">{status}</span>,
+    ...real,
+    default: ({ reports, initialTab, onClose }: any) => (
+      <div role="dialog" data-tab={initialTab} data-count={reports.length}>
+        <button onClick={onClose}>close modal</button>
+      </div>
+    ),
     formatDate: (d: string) => `on ${d}`,
   };
 });
@@ -33,11 +26,16 @@ const USERS = [
   { id: 2, username: "Amy Admin", email: "amy@umbc.edu", role: "admin" },
   { id: 3, username: "Bob Builder", email: "bob@umbc.edu", role: "STAFF" },
 ];
-const order = (id: number, status: string, extra = {}) => ({
-  id, bmp_id: "12-AB-0001-1", bmp_name: "North Pond", filename: "x.pdf", drive_url: "https://d/x",
-  status, submitted_by: "Bob Builder", created_at: "2026-12-01T10:00:00Z", updated_at: "2026-12-01T10:00:00Z", ...extra,
+const daysAgo = (n: number) => new Date(Date.now() - n * 864e5).toISOString();
+const order = (id: number, extra = {}) => ({
+  id, bmp_id: "12-AB-0001-1", bmp_name: "North Pond", filename: "x.pdf", drive_url: `https://d/${id}`,
+  submitted_by: "Bob Builder", created_at: daysAgo(1), updated_at: daysAgo(1), ...extra,
 });
-const ORDERS = [order(10, "pending"), order(11, "in_progress"), order(12, "completed"), order(13, "pending")];
+// Three in the last 30 days, two BMPs, two inspectors
+const ORDERS = [
+  order(10), order(11, { bmp_id: "12-AB-0002-1", bmp_name: "South Swale" }),
+  order(12, { submitted_by: "Amy Admin" }), order(13, { created_at: daysAgo(60) }),
+];
 
 function setup(overrides: Record<string, unknown> = {}) {
   return stubApi({
@@ -97,8 +95,8 @@ describe("loading the dashboard", () => {
     });
     render(<Admin />);
     expect(screen.getByText("Loading users…")).toBeInTheDocument();
-    expect(screen.getByText("Loading work orders…")).toBeInTheDocument();
-    expect(tile("Pending")).toBeDisabled();
+    expect(screen.getByText("Loading reports…")).toBeInTheDocument();
+    expect(tile("Reports submitted")).toBeDisabled();
   });
 
   it.each([
@@ -116,10 +114,10 @@ describe("loading the dashboard", () => {
     expect(await screen.findByText("Could not reach the server")).toBeInTheDocument();
   });
 
-  it("work orders failing do not break the user list", async () => {
+  it("reports failing to load do not break the user list", async () => {
     setup({ "GET /work-orders": json({}, 500) });
     render(<Admin />);
-    expect(await screen.findByText("Could not load work orders.")).toBeInTheDocument();
+    expect(await screen.findByText("Could not load submitted reports.")).toBeInTheDocument();
     expect(await screen.findByText("Amy Admin")).toBeInTheDocument();
   });
 });
@@ -168,9 +166,9 @@ describe("changing a role", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Zed Zimmer is now Staff.");
     expect(roleSelect("Zed Zimmer").value).toBe("staff");
     const call = fetchMock.mock.calls.find(c => String(c[0]).endsWith("/users/1/role"))!;
-    expect(call[1].method).toBe("PATCH");
+    expect(call[1]!.method).toBe("PATCH");
     expect(bodyOf(call)).toEqual({ role: "staff" });
-    expect(new Headers(call[1].headers).get("Authorization")).toBe("Bearer tok-123");
+    expect(new Headers(call[1]!.headers).get("Authorization")).toBe("Bearer tok-123");
   });
 
   it("does nothing when the admin cancels the confirmation", async () => {
@@ -221,28 +219,36 @@ describe("changing a role", () => {
   });
 });
 
-describe("work orders", () => {
+describe("submitted reports", () => {
   it("counts them on the tiles", async () => {
     setup();
     render(<Admin />);
-    await waitFor(() => expect(tile("Total work orders")).toHaveTextContent("4"));
-    expect(tile("Pending")).toHaveTextContent("2");
-    expect(tile("In progress")).toHaveTextContent("1");
-    expect(tile("Completed")).toHaveTextContent("1");
+    await waitFor(() => expect(tile("Reports submitted")).toHaveTextContent("4"));
+    expect(tile("Last 30 days")).toHaveTextContent("3");
+    expect(tile("BMPs inspected")).toHaveTextContent("2");
+    expect(tile("Inspectors")).toHaveTextContent("2");
+  });
+
+  it("has no Pending / In progress / Completed status anywhere", async () => {
+    setup();
+    render(<Admin />);
+    await screen.findByText("South Swale");
+    for (const word of [/Pending/, /In progress/, /Completed/]) expect(screen.queryByText(word)).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /status/i })).not.toBeInTheDocument();
   });
 
   it("shows an empty-state message", async () => {
     setup({ "GET /work-orders": [] });
     render(<Admin />);
-    expect(await screen.findByText(/No work orders yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/No reports yet/)).toBeInTheDocument();
   });
 
-  it("lists only the five most recent, with fallbacks for missing data", async () => {
+  it("lists only the five most recent, each with its PDF, with fallbacks for missing data", async () => {
     const many = [
-      order(1, "pending", { bmp_name: null, bmp_id: "ID-ONLY" }),
-      order(2, "pending", { bmp_name: null, bmp_id: null }),
-      order(3, "pending", { submitted_by: null }),
-      order(4, "pending"), order(5, "pending"), order(6, "pending", { bmp_name: "Sixth" }),
+      order(1, { bmp_name: null, bmp_id: "ID-ONLY" }),
+      order(2, { bmp_name: null, bmp_id: null }),
+      order(3, { submitted_by: null }),
+      order(4), order(5), order(6, { bmp_name: "Sixth" }),
     ];
     setup({ "GET /work-orders": many });
     render(<Admin />);
@@ -250,10 +256,11 @@ describe("work orders", () => {
     expect(screen.getByText("No BMP selected")).toBeInTheDocument();
     expect(screen.getByText(/by deleted user/)).toBeInTheDocument();
     expect(screen.queryByText("Sixth")).not.toBeInTheDocument();
-    expect(screen.getAllByTestId("pill")).toHaveLength(5);
+    const pdfs = screen.getAllByRole("link", { name: /PDF/ });
+    expect(pdfs.map(a => a.getAttribute("href"))).toEqual(["https://d/1", "https://d/2", "https://d/3", "https://d/4", "https://d/5"]);
   });
 
-  it.each([["Total work orders", "recent"], ["Pending", "active"], ["In progress", "active"], ["Completed", "completed"]])(
+  it.each([["Reports submitted", "all"], ["Last 30 days", "recent"], ["BMPs inspected", "all"], ["Inspectors", "all"]])(
     "the %s tile opens the %s tab", async (label, tab) => {
       setup();
       render(<Admin />);
@@ -262,40 +269,15 @@ describe("work orders", () => {
       expect(screen.getByRole("dialog")).toHaveAttribute("data-tab", tab);
     });
 
-  it("'View all work orders' opens the modal and it can be closed", async () => {
+  it("'View all reports' opens the modal and it can be closed", async () => {
     setup();
     render(<Admin />);
     await screen.findByText("Amy Admin");
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "View all work orders" }));
+    await user.click(screen.getByRole("button", { name: "View all reports" }));
     expect(screen.getByRole("dialog")).toHaveAttribute("data-count", "4");
     await user.click(screen.getByRole("button", { name: "close modal" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  it("a status change is sent and the tiles update from the server's reply", async () => {
-    const fetchMock = setup({ "PATCH /work-orders/10": order(10, "completed") });
-    render(<Admin />);
-    await waitFor(() => expect(tile("Pending")).toHaveTextContent("2"));
-    const user = userEvent.setup();
-    await user.click(tile("Total work orders"));
-    await user.click(screen.getByRole("button", { name: "complete first" }));
-    await waitFor(() => expect(tile("Pending")).toHaveTextContent("1"));
-    expect(tile("Completed")).toHaveTextContent("2");
-    const call = fetchMock.mock.calls.find(c => String(c[0]).endsWith("/work-orders/10"))!;
-    expect(call[1].method).toBe("PATCH");
-    expect(bodyOf(call)).toEqual({ status: "completed" });
-  });
-
-  it("a refused status change is reported to the modal and the list stays as it was", async () => {
-    setup({ "PATCH /work-orders/10": json({ detail: "Work order not found" }, 404) });
-    render(<Admin />);
-    await waitFor(() => expect(tile("Pending")).toHaveTextContent("2"));
-    const user = userEvent.setup();
-    await user.click(tile("Total work orders"));
-    await user.click(screen.getByRole("button", { name: "complete first" }));
-    expect(await screen.findByTestId("modal-error")).toHaveTextContent("Work order not found");
-    expect(tile("Pending")).toHaveTextContent("2");
   });
 });
 

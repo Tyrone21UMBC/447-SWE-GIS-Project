@@ -29,7 +29,14 @@ export const BMP_RECORDS = records as BmpRecord[];
 // Same rules as the backend (schema.py BmpCreate)
 export const TRACKING_NUMBER_PATTERN = /^\d{2}-[A-Z]{2}-\d{4}-\d{1,2}[A-Z]?$/;
 export const SF_NUMBER_PATTERN = /^\d{2}-[A-Z]{2}-\d{4}$/;
-export const ADD_BOUNDS = { lat: [39.24, 39.27], lon: [-76.73, -76.69] } as const;
+// The areas Facilities Management looks after, with a margin: main campus, South Campus
+// (bwtech@UMBC South, along Rolling Road) and Spring Grove to the northwest
+export const SERVICE_AREA = { lat: [39.228, 39.28], lon: [-76.74, -76.69] } as const;
+export const AREAS = [
+  { id: 'main', label: 'Main campus', lon: -76.7115, lat: 39.2555, scale: 9000 },
+  { id: 'south', label: 'South Campus', lon: -76.714, lat: 39.2345, scale: 6000 },
+  { id: 'spring-grove', label: 'Spring Grove', lon: -76.7234, lat: 39.2667, scale: 7000 },
+] as const;
 
 export type NewBmp = {
   tracking_number: string;

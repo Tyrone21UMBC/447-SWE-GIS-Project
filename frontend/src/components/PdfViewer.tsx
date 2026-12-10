@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
-import { Camera } from 'lucide-react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
+import { Camera, MapPin, History } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import type { BmpRecord } from '../data/bmps.ts';
@@ -8,7 +9,9 @@ import checklistFields from '../data/checklistFields.json';
 import { buildFilledPdf } from './filledChecklist.ts';
 import PhotoAttachments from './PhotoAttachments.tsx';
 import type { Photo } from './photos.ts';
-import { apiFetch } from '../auth.ts';
+import { apiFetch, useSession } from '../auth.ts';
+import { clearDraft, loadDraft, saveDraft } from './reportDraft.ts';
+import { useSiteAddress } from './siteAddress.ts';
 
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css"
@@ -53,20 +56,33 @@ const todayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-// Header text fields prefilled from the GIS data, by label (every checklist has the same header).
-// The name and in-service date come from the master list: the geodatabase has no fields for them.
-const PREFILL: Record<string, (r: BmpRecord) => string | undefined> = {
-  'Project/BMP Name': r => r.name,
-  'Plan/BMP # if applicable': r => r.sfNumber,
-  'Date BMP Placed into Service': r => isoDate(r.mdeClosure),
+// Header text fields prefilled by label (every checklist has the same header): the BMP's from
+// the GIS data, the inspector's from their login. The name and in-service date come from the
+// master list: the geodatabase has no fields for them. Site Address comes from useSiteAddress.
+const PREFILL: Record<string, (r: BmpRecord | null, inspector?: string) => string | undefined> = {
+  'Project/BMP Name': r => r?.name,
+  'Plan/BMP # if applicable': r => r?.sfNumber,
+  'Date BMP Placed into Service': r => isoDate(r?.mdeClosure),
   'Date of Inspection': () => todayIso(),
+  'Verification Inspector': (_, inspector) => inspector,
 };
+const SITE_FIELDS = FIELDS.filter(f => f.type === 'text' && f.label === 'Site Address');
+
+function prefill(record: BmpRecord | null, inspector?: string) {
+  const values: Values = {};
+  for (const f of FIELDS) {
+    const fill = f.type === 'text' ? PREFILL[f.label]?.(record, inspector) : undefined;
+    if (fill) values[f.id] = fill;
+  }
+  return values;
+}
 
 // Text fields hold strings, checkboxes booleans, radio groups the id of the chosen option
 export type Values = Record<string, string | boolean>;
 
-// maxScale: the size on wide screens; narrower ones (tablets, phones) shrink the pages to fit
-type Props = { file: string; data: BmpRecord | null; maxScale?: number };
+// maxScale: the size on wide screens; narrower ones (tablets, phones) shrink the pages to fit.
+// draftKey: where unsent answers are kept (reportDraft.ts); give the viewer the same React key.
+type Props = { file: string; data: BmpRecord | null; draftKey: string; maxScale?: number };
 
 const actions: CSSProperties = {
   position: "fixed",
@@ -98,6 +114,32 @@ const submitButton: CSSProperties = {
   cursor: "pointer",
 };
 
+const notice: CSSProperties = {
+  boxSizing: "border-box",
+  display: "flex",
+  alignItems: "center",
+  gap: "10px",
+  margin: "12px 0 0",
+  padding: "10px 14px",
+  borderRadius: "10px",
+  fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+  fontSize: "15px",
+  lineHeight: 1.45,
+};
+
+const noticeButton: CSSProperties = {
+  flexShrink: 0,
+  minHeight: "36px",
+  padding: "6px 12px",
+  borderRadius: "8px",
+  border: "1px solid #d1d5db",
+  backgroundColor: "#fff",
+  color: "#111",
+  font: "inherit",
+  fontWeight: 600,
+  cursor: "pointer",
+};
+
 class SessionExpiredError extends Error {}
 
 // btoa needs a binary string; build it in chunks so large PDFs don't overflow the call stack
@@ -124,19 +166,28 @@ async function uploadReport(pdf: Uint8Array, filename: string, bmp: BmpRecord | 
   return body.drive_url;
 }
 
-export default function PdfViewer({ file, data, maxScale = 1.25 }: Props) {
+export default function PdfViewer({ file, data, draftKey, maxScale = 1.25 }: Props) {
   const [numPages, setNumPages] = useState(0);
   const [pageWidth, setPageWidth] = useState(792);   // scale-1 width of the checklist's (landscape Letter) pages
   const [width, setWidth] = useState(0);              // space available, in px
   const container = useRef<HTMLDivElement>(null);
   const scale = width ? Math.min(maxScale, width / pageWidth) : maxScale;
   const [error, setError] = useState<string | null>(null);
-  const [values, setValues ] = useState<Values>({});
+  const inspector = useSession()?.username;
+  // Answers left unsent on an earlier visit to this checklist
+  const [restored, setRestored] = useState(() => loadDraft(draftKey));
+  const [values, setValues] = useState<Values>(() => restored?.values ?? prefill(data, inspector));
+  // Saved as a draft only once the inspector has changed something, not for the prefilled header
+  const touched = useRef(restored !== null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [submittedUrl, setSubmittedUrl] = useState<string | null>(null);
-  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photos, setPhotos] = useState<Photo[]>(() => restored?.photos ?? []);
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  const site = useSiteAddress(data);
+  const autoAddress = useRef<string | null>(null);
   const [photosBusy, setPhotosBusy] = useState(false);
   // Follows rotation and window resizes
   useEffect(() => {
@@ -147,17 +198,57 @@ export default function PdfViewer({ file, data, maxScale = 1.25 }: Props) {
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (!data) return;
-    const initial: Values = {};
-    for (const f of FIELDS) {
-      const fill = f.type === 'text' ? PREFILL[f.label]?.(data) : undefined;
-      if (fill) initial[f.id] = String(fill);
-    }
-    setValues(initial);
-  }, [data]);
+  // The BMP may arrive after the first render (one added in the app comes from the backend);
+  // fill in what it adds without touching anything already there
+  useEffect(() => setValues(v => ({ ...prefill(data, inspector), ...v })), [data, inspector]);
 
-  const set = (key: string, value: string | boolean) => setValues(v => ({ ...v, [key]: value }));
+  // Site Address, unless the inspector typed their own
+  useEffect(() => {
+    const address = site.address;
+    if (!address) return;
+    setValues(v => {
+      const next = { ...v };
+      for (const f of SITE_FIELDS) {
+        if (!next[f.id] || next[f.id] === autoAddress.current) next[f.id] = address;
+      }
+      return next;
+    });
+    autoAddress.current = address;
+  }, [site.address]);
+
+  useEffect(() => {
+    if (touched.current) saveDraft(draftKey, values, photos);
+  }, [draftKey, values, photos]);
+
+  // Photos kept in a draft stay alive for the next visit; the rest are freed
+  useEffect(() => () => {
+    if (!touched.current) photosRef.current.forEach(p => URL.revokeObjectURL(p.url));
+  }, []);
+
+  const set = (key: string, value: string | boolean) => {
+    touched.current = true;
+    setValues(v => ({ ...v, [key]: value }));
+  };
+  const editPhotos = useCallback<Dispatch<SetStateAction<Photo[]>>>(update => {
+    touched.current = true;
+    setPhotos(update);
+  }, []);
+
+  const startOver = () => {
+    clearDraft(draftKey);   // also frees the photos
+    touched.current = false;
+    autoAddress.current = null;
+    setRestored(null);
+    setPhotos([]);
+    setSubmitError(null);
+    setSubmittedUrl(null);
+    const fresh = prefill(data, inspector);
+    if (site.address) {
+      for (const f of SITE_FIELDS) fresh[f.id] = site.address;
+      autoAddress.current = site.address;
+    }
+    setValues(fresh);
+  };
 
   const handleSubmit = async () => {
     setSubmitting(true);   // also blocks a double-click from sending two reports
@@ -168,6 +259,10 @@ export default function PdfViewer({ file, data, maxScale = 1.25 }: Props) {
       const title = data ? `${data.name ? `${data.name} ` : ''}(${data.trackingNumber})` : '';
       const pdf = await buildFilledPdf(file, FIELDS, values, photos, title);
       setSubmittedUrl(await uploadReport(pdf, `${data?.trackingNumber ?? 'report'}_${todayIso()}.pdf`, data));
+      // Sent: nothing to come back to. The answers stay on screen until the page is left.
+      clearDraft(draftKey, false);
+      touched.current = false;
+      setRestored(null);
     } catch (err) {
       setSessionExpired(err instanceof SessionExpiredError);
       setSubmitError(err instanceof Error ? err.message : 'Could not create the report');
@@ -228,8 +323,30 @@ export default function PdfViewer({ file, data, maxScale = 1.25 }: Props) {
     }
   };
 
+  const missingPhotos = restored ? restored.photoCount - restored.photos.length : 0;
   return (
     <div ref={container} style={{ width: "100%", maxWidth: pageWidth * maxScale }}>
+      {restored && (
+        <div role="status" style={{ ...notice, backgroundColor: '#eff6ff', color: '#1e3a8a' }}>
+          <History size={18} style={{ flexShrink: 0 }} />
+          <span style={{ flex: 1 }}>
+            Your unsent answers from {new Date(restored.savedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} are back.
+            {missingPhotos > 0 && ` Add the ${missingPhotos === 1 ? 'photo' : `${missingPhotos} photos`} again: photos aren't kept when the page reloads.`}
+          </span>
+          <button style={noticeButton} onClick={startOver}>Start over</button>
+        </div>
+      )}
+      <div style={{ ...notice, backgroundColor: '#f9fafb', color: '#374151' }}>
+        <MapPin size={18} style={{ flexShrink: 0 }} />
+        <span style={{ flex: 1 }}>
+          {site.status === 'locating' ? 'Finding the site address from your location…'
+            : site.status === 'failed' ? "Couldn't look up the site address. Type it in on the checklist."
+            : site.source === 'device'
+              ? `Site address filled in from your location${site.accuracy ? ` (within ${Math.round(site.accuracy)} m)` : ''}: ${site.address}`
+              : `Site address filled in from the BMP's location on the map (yours isn't available here): ${site.address}`}
+        </span>
+        {site.status !== 'locating' && <button style={noticeButton} onClick={site.retry}>Update</button>}
+      </div>
       {error && <p>{error}</p>}
       <Document
         file={file}
@@ -257,7 +374,7 @@ export default function PdfViewer({ file, data, maxScale = 1.25 }: Props) {
         ))}
       </Document>
       {numPages > 0 && (
-        <PhotoAttachments photos={photos} setPhotos={setPhotos} onBusyChange={setPhotosBusy} disabled={submitting} />
+        <PhotoAttachments photos={photos} setPhotos={editPhotos} onBusyChange={setPhotosBusy} disabled={submitting} />
       )}
       {numPages > 0 && (
         <div style={actions}>

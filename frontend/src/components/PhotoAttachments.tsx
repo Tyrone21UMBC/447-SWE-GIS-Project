@@ -24,12 +24,13 @@ export default function PhotoAttachments({ photos, setPhotos, onBusyChange, disa
   const [isTouch] = useState(() => window.matchMedia('(pointer: coarse)').matches);
   const [cameraOpen, setCameraOpen] = useState(false);
 
-  // Read by the async add and the unmount cleanup, which would otherwise see stale state
+  // Read by the async add, which would otherwise see stale state. (The checklist frees the
+  // photos' thumbnails: a draft keeps them for the next visit.)
   const photosRef = useRef(photos);
   photosRef.current = photos;
   const processingRef = useRef(0);
   // Kept in step with every add and remove, so back-to-back adds see each other's sizes
-  const bytesRef = useRef(0);
+  const bytesRef = useRef(photos.reduce((n, p) => n + p.jpeg.length, 0));   // a restored draft's photos
 
   const totalBytes = photos.reduce((n, p) => n + p.jpeg.length, 0);
 
@@ -101,8 +102,6 @@ export default function PhotoAttachments({ photos, setPhotos, onBusyChange, disa
       window.removeEventListener('paste', paste);
     };
   }, []);
-
-  useEffect(() => () => photosRef.current.forEach(p => URL.revokeObjectURL(p.url)), []);
 
   const remove = (photo: Photo) => {
     URL.revokeObjectURL(photo.url);

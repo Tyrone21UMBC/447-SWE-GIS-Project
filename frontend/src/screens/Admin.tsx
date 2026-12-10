@@ -1,10 +1,10 @@
 import Header from "../components/Header.tsx";
 import BmpInventory from "../components/BmpInventory.tsx";
 import ReportDeliverySettings from "../components/ReportDeliverySettings.tsx";
-import WorkOrdersModal, { StatusPill, formatDate, type WorkOrder, type WorkOrderStatus, type WorkOrderTab } from "../components/WorkOrdersModal.tsx";
+import SubmittedReportsModal, { formatDate, isRecent, RECENT_DAYS, type SubmittedReport, type ReportsTab } from "../components/SubmittedReportsModal.tsx";
 import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
-import { FileText, Clock, Wrench, SquareCheckBig, ClipboardList, Search, type LucideIcon } from "lucide-react";
+import { FileText, CalendarDays, MapPin, Users, ClipboardList, Search, ExternalLink, type LucideIcon } from "lucide-react";
 import { apiFetch, toRole, type Role } from "../auth.ts";
 
 type User = { id: number; username: string; email: string; role: Role };
@@ -24,9 +24,9 @@ function Admin() {
   const [roleFilter, setRoleFilter] = useState<Role | null>(null);
   const [savingId, setSavingId] = useState<number | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
-  const [orders, setOrders] = useState<WorkOrder[] | null>(null);
+  const [orders, setOrders] = useState<SubmittedReport[] | null>(null);
   const [ordersError, setOrdersError] = useState<string | null>(null);
-  const [modalTab, setModalTab] = useState<WorkOrderTab | null>(null);
+  const [modalTab, setModalTab] = useState<ReportsTab | null>(null);
   const closeModal = useCallback(() => setModalTab(null), []);
 
   useEffect(() => {
@@ -44,25 +44,13 @@ function Admin() {
     (async () => {
       try {
         const res = await apiFetch("/work-orders");
-        if (!res.ok) throw new Error("Could not load work orders.");
+        if (!res.ok) throw new Error("Could not load submitted reports.");
         setOrders(await res.json());
       } catch (err) {
-        setOrdersError(errorMessage(err, "Could not load work orders."));
+        setOrdersError(errorMessage(err, "Could not load submitted reports."));
       }
     })();
   }, []);
-
-  // Errors are shown by the modal
-  async function changeStatus(order: WorkOrder, status: WorkOrderStatus) {
-    const res = await apiFetch(`/work-orders/${order.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : "Could not change the status");
-    setOrders(list => list && list.map(o => (o.id === order.id ? body : o)));
-  }
 
   async function changeRole(user: User, role: Role) {
     if (!window.confirm(`Change ${user.username} from ${ROLE_LABELS[user.role]} to ${ROLE_LABELS[role]}?`)) return;
@@ -91,9 +79,11 @@ function Admin() {
     (!roleFilter || u.role === roleFilter) &&
     (!q || u.username.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)));
 
-  const countOrders = (status?: WorkOrderStatus) => orders?.filter(o => !status || o.status === status).length ?? "–";
-  const tile = (label: string, value: number | string, Icon: LucideIcon, tab: WorkOrderTab) => (
-    <button key={label} style={adminStyles.tile} onClick={() => setModalTab(tab)} disabled={!orders} title={`Open ${tab} work orders`}>
+  // Distinct non-empty values, e.g. how many BMPs have been inspected
+  const distinct = (pick: (o: SubmittedReport) => string | null) =>
+    orders ? new Set(orders.map(pick).filter(Boolean)).size : "–";
+  const tile = (label: string, value: number | string, Icon: LucideIcon, tab: ReportsTab) => (
+    <button key={label} style={adminStyles.tile} onClick={() => setModalTab(tab)} disabled={!orders} title="Open submitted reports">
       <Icon size={22} />
       <span style={adminStyles.tileValue}>{value}</span>
       <span style={adminStyles.tileLabel}>{label}</span>
@@ -115,26 +105,26 @@ function Admin() {
       <Header />
       <main style={adminStyles.main}>
         <h1 style={adminStyles.title}>Admin dashboard</h1>
-        <p style={adminStyles.subtitle}>Track work orders, manage who can use the app, and review the BMP inventory.</p>
+        <p style={adminStyles.subtitle}>Review submitted reports, manage who can use the app, and review the BMP inventory.</p>
 
         <div style={adminStyles.tiles}>
-          {tile("Total work orders", countOrders(), FileText, "recent")}
-          {tile("Pending", countOrders("pending"), Clock, "active")}
-          {tile("In progress", countOrders("in_progress"), Wrench, "active")}
-          {tile("Completed", countOrders("completed"), SquareCheckBig, "completed")}
+          {tile("Reports submitted", orders?.length ?? "–", FileText, "all")}
+          {tile(`Last ${RECENT_DAYS} days`, orders?.filter(isRecent).length ?? "–", CalendarDays, "recent")}
+          {tile("BMPs inspected", distinct(o => o.bmp_id), MapPin, "all")}
+          {tile("Inspectors", distinct(o => o.submitted_by), Users, "all")}
         </div>
 
         <section style={{ ...adminStyles.card, marginBottom: "24px" }}>
           <div style={adminStyles.cardHeader}>
-            <h2 style={adminStyles.cardTitle}><ClipboardList size={20} /> Recent work orders</h2>
-            <button style={adminStyles.button} onClick={() => setModalTab("recent")}>View all work orders</button>
+            <h2 style={adminStyles.cardTitle}><ClipboardList size={20} /> Recent reports</h2>
+            <button style={adminStyles.button} onClick={() => setModalTab("all")}>View all reports</button>
           </div>
           {ordersError ? (
             <p style={{ ...adminStyles.notice, ...adminStyles.noticeError }}>{ordersError}</p>
           ) : !orders ? (
-            <p style={adminStyles.muted}>Loading work orders…</p>
+            <p style={adminStyles.muted}>Loading reports…</p>
           ) : orders.length === 0 ? (
-            <p style={adminStyles.muted}>No work orders yet. One opens each time someone submits an inspection report.</p>
+            <p style={adminStyles.muted}>No reports yet. Each inspection report submitted from the Reports page shows up here.</p>
           ) : (
             <ul style={adminStyles.orderList}>
               {orders.slice(0, 5).map(o => (
@@ -143,7 +133,9 @@ function Admin() {
                     <strong>{o.bmp_name ?? o.bmp_id ?? "No BMP selected"}</strong>
                     <span style={adminStyles.email}> · {formatDate(o.created_at)} by {o.submitted_by ?? "deleted user"}</span>
                   </span>
-                  <StatusPill status={o.status} />
+                  <a href={o.drive_url} target="_blank" rel="noreferrer" style={adminStyles.pdfLink}>
+                    PDF <ExternalLink size={14} />
+                  </a>
                 </li>
               ))}
             </ul>
@@ -229,13 +221,21 @@ function Admin() {
         <ReportDeliverySettings />
       </main>
       {modalTab && orders && (
-        <WorkOrdersModal orders={orders} initialTab={modalTab} onClose={closeModal} onStatusChange={changeStatus} />
+        <SubmittedReportsModal reports={orders} initialTab={modalTab} onClose={closeModal} />
       )}
     </div>
   );
 }
 
 const adminStyles: Record<string, CSSProperties> = {
+  pdfLink: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "4px",
+    flexShrink: 0,
+    color: "#0070af",
+    fontWeight: 600,
+  },
   page: {
     minHeight: "100vh",
     backgroundColor: "#f3f4f6",

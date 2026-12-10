@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { X, MapPin } from 'lucide-react';
 import {
-  addBmp, ADD_BOUNDS, SF_NUMBER_PATTERN, TRACKING_NUMBER_PATTERN, type BmpRecord, type NewBmp,
+  addBmp, SERVICE_AREA, SF_NUMBER_PATTERN, TRACKING_NUMBER_PATTERN, type BmpRecord, type NewBmp,
 } from '../data/bmps.ts';
 import type { LatLon } from './LocationPicker.tsx';
 
@@ -32,8 +32,8 @@ function validate(f: Form, records: BmpRecord[]) {
   if (!f.facilityType.trim()) errors.facilityType = 'Choose or type a facility type.';
   if (f.sfNumber.trim() && !SF_NUMBER_PATTERN.test(f.sfNumber.trim().toUpperCase())) errors.sfNumber = 'Use the format 24-SF-0101.';
   if (!f.lat.trim() && !f.lon.trim()) errors.location = 'Click the map to place the BMP, or type its coordinates.';
-  else if (!inRange(Number(f.lat), ADD_BOUNDS.lat) || !inRange(Number(f.lon), ADD_BOUNDS.lon)) {
-    errors.location = 'That spot is off campus. Check the coordinates, or click the map instead.';
+  else if (!inRange(Number(f.lat), SERVICE_AREA.lat) || !inRange(Number(f.lon), SERVICE_AREA.lon)) {
+    errors.location = 'That spot is outside main campus, South Campus and Spring Grove. Check the coordinates, or click the map instead.';
   }
   return errors;
 }

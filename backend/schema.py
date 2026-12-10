@@ -1,7 +1,6 @@
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from datetime import date, datetime
 from roles import UserRoles
-from statuses import WorkOrderStatus
 
 class UserCreate(BaseModel):
     username: str = Field(min_length=1, max_length=50)
@@ -69,13 +68,9 @@ class WorkOrderResponse(BaseModel):
     bmp_name: str | None
     filename: str
     drive_url: str
-    status: WorkOrderStatus
     submitted_by: str | None    # username
     created_at: datetime
     updated_at: datetime
-
-class StatusUpdate(BaseModel):
-    status: WorkOrderStatus
 
 class Token(BaseModel):
     access_token: str
@@ -83,9 +78,10 @@ class Token(BaseModel):
     username: str
     role: UserRoles
 
-# Campus and a margin around it; a point outside is almost certainly a typo
-CAMPUS_LAT = (39.24, 39.27)
-CAMPUS_LON = (-76.73, -76.69)
+# The areas Facilities Management looks after (main campus, South Campus and Spring Grove) and a
+# margin around them; a point outside is almost certainly a typo. Same box as frontend data/bmps.ts.
+CAMPUS_LAT = (39.228, 39.28)
+CAMPUS_LON = (-76.74, -76.69)
 
 class BmpCreate(BaseModel):
     tracking_number: str = Field(pattern=r"^\d{2}-[A-Z]{2}-\d{4}-\d{1,2}[A-Z]?$")

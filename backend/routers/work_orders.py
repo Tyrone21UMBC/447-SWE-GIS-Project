@@ -1,11 +1,9 @@
-from datetime import datetime, timezone
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session, joinedload
 
 from database import get_db
 from models import User, WorkOrder
-from schema import StatusUpdate, WorkOrderResponse
+from schema import WorkOrderResponse
 from security import require_admin
 
 router = APIRouter(
@@ -21,14 +19,14 @@ def to_response(order: WorkOrder) -> WorkOrderResponse:
         bmp_name=order.bmp_name,
         filename=order.filename,
         drive_url=order.drive_url,
-        status=order.status,
         submitted_by=order.submitter.username if order.submitter else None,
         created_at=order.created_at,
         updated_at=order.updated_at,
     )
 
 
-# Newest first
+# The submitted reports, newest first. (Facilities Management asked for no Pending /
+# In progress / Completed status on reports, so there is nothing to change on one.)
 @router.get("", response_model=list[WorkOrderResponse])
 def list_work_orders(
     limit: int = 500,
@@ -42,19 +40,3 @@ def list_work_orders(
               .all())
     return [to_response(o) for o in orders]
 
-
-@router.patch("/{order_id}", response_model=WorkOrderResponse)
-def set_status(
-    order_id: int,
-    update: StatusUpdate,
-    db: Session = Depends(get_db),
-    admin: User = Depends(require_admin)
-):
-    order = db.get(WorkOrder, order_id)
-    if not order:
-        raise HTTPException(status_code=404, detail="Work order not found")
-    order.status = update.status
-    order.updated_at = datetime.now(timezone.utc)
-    db.commit()
-    db.refresh(order)
-    return to_response(order)
